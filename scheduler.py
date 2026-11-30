@@ -2,8 +2,9 @@
 Background scheduler for the HF Space (``deployment/start.sh``).
 
 Its live jobs dispatch GitHub Actions on time: the nightly paper/live
-workflow (19:00 IST, retry 20:30) and the Kite login reminder (09:00 and
-17:30 IST).  It also sends the weekly newsletter to the signed-up users who
+workflow (19:00 IST, retry 20:30), the Kite login reminder (09:00 and
+17:30 IST) and the NIFTY option-chain snapshot (11:00, 13:30, 15:00 and
+15:15 IST).  It also sends the weekly newsletter to the signed-up users who
 chose it (Saturday 10:00 IST, retry 13:00; ``api.newsletter``, tracker NL1),
 here because the users' data key lives on the Space.  The legacy pipeline jobs are removed (tracker H1/H3,
 docs/scheduler_audit.md); the strategy-maintenance and options/futures job
@@ -73,6 +74,27 @@ def _github_dispatch(workflow: str, inputs: dict, token: str) -> int:
         return resp.status
 
 
+def _dispatch_quietly(job_id: str, workflow: str, label: str) -> None:
+    """Start a workflow that decides for itself whether there is anything to do.  The outcome goes to the log and the
+    job's run record; a failure is never raised (the workflow's own GitHub crons are its backup)."""
+    import urllib.error
+
+    token = os.environ.get("CENTURION_GH_DISPATCH_TOKEN", "")
+    if not token:
+        return
+    try:
+        http = _github_dispatch(workflow, {}, token)
+        logger.info("%s dispatch: HTTP %s", label, http)
+        _save_run(job_id, {"status": "success" if http == 204 else "error", "http": http})
+    except urllib.error.HTTPError as exc:
+        detail = exc.read()[:200].decode("utf-8", "replace")
+        logger.error("%s dispatch failed: HTTP %s %s", label, exc.code, detail)
+        _save_run(job_id, {"status": "error", "http": exc.code, "detail": detail})
+    except Exception as exc:                              # noqa: BLE001 - never kill the scheduler
+        logger.error("%s dispatch failed: %s", label, exc)
+        _save_run(job_id, {"status": "error", "detail": str(exc)})
+
+
 @_tracked_job("kite_login_reminder_dispatch", "Kite Login Reminder Dispatch")
 def _dispatch_kite_login_reminder():
     """Start the Kite login reminder workflow at 09:00 / 17:30 IST, on time (U23).
@@ -81,22 +103,22 @@ def _dispatch_kite_login_reminder():
     IST), after the 19:00 session.  The workflow decides whether to email: live
     mode on, an NSE trading day, and no token for today yet.
     """
-    import urllib.error
+    _dispatch_quietly("kite_login_reminder_dispatch", "kite-login-reminder.yml", "Kite login reminder")
 
-    token = os.environ.get("CENTURION_GH_DISPATCH_TOKEN", "")
-    if not token:
-        return
-    try:
-        http = _github_dispatch("kite-login-reminder.yml", {}, token)
-        logger.info("Kite login reminder dispatch: HTTP %s", http)
-        _save_run("kite_login_reminder_dispatch", {"status": "success" if http == 204 else "error", "http": http})
-    except urllib.error.HTTPError as exc:
-        detail = exc.read()[:200].decode("utf-8", "replace")
-        logger.error("Kite login reminder dispatch failed: HTTP %s %s", exc.code, detail)
-        _save_run("kite_login_reminder_dispatch", {"status": "error", "http": exc.code, "detail": detail})
-    except Exception as exc:                              # noqa: BLE001 - never kill the scheduler
-        logger.error("Kite login reminder dispatch failed: %s", exc)
-        _save_run("kite_login_reminder_dispatch", {"status": "error", "detail": str(exc)})
+
+# The NIFTY option-chain snapshot's times (IST), the same as option-chain.yml's crons.
+OPTION_CHAIN_TIMES = ((11, 0), (13, 30), (15, 0), (15, 15))
+
+
+@_tracked_job("option_chain_dispatch", "Option Chain Dispatch")
+def _dispatch_option_chain():
+    """Start the NIFTY option-chain snapshot (tracker OX1, plan 5cg) at 11:00, 13:30, 15:00 and 15:15 IST, on time.
+
+    GitHub's crons started none of the four on 30 Nov 2026, the recorder's first
+    day.  The workflow skips outside 09:20-15:28 IST, on NSE holidays and
+    without today's Kite login.
+    """
+    _dispatch_quietly("option_chain_dispatch", "option-chain.yml", "Option-chain snapshot")
 
 
 @_tracked_job("nse_engine_dispatch", "NSE Engine Dispatch")
@@ -201,8 +223,9 @@ def start_scheduler():
     """Start the APScheduler background scheduler on the HF Space.
 
     GitHub Actions dispatches, behind ``CENTURION_GH_DISPATCH_TOKEN``: the
-    nightly paper/live workflow at 19:00 IST (retry 20:30) and the Kite login
-    reminder at 09:00 and 17:30 IST.  The weekly newsletter, behind
+    nightly paper/live workflow at 19:00 IST (retry 20:30), the Kite login
+    reminder at 09:00 and 17:30 IST, and the NIFTY option-chain snapshot at
+    11:00, 13:30, 15:00 and 15:15 IST (OX1).  The weekly newsletter, behind
     ``CENTURION_USER_DATA_KEY``: Saturday 10:00 IST, retry 13:00 (NL1).  The
     trading runs in GitHub Actions; the legacy jobs, several of which logged
     in to Kite headlessly, are retired (tracker H1, docs/scheduler_audit.md).
@@ -244,6 +267,15 @@ def start_scheduler():
                 misfire_grace_time=1800,
             )
         logger.info("  Kite login mail : 09:00 + 17:30 IST, Mon-Fri (GitHub Actions dispatch)")
+        for _hour, _minute in OPTION_CHAIN_TIMES:
+            scheduler.add_job(
+                _dispatch_option_chain,
+                CronTrigger(hour=_hour, minute=_minute, day_of_week="mon-fri", timezone="Asia/Kolkata"),
+                id=f"option_chain_{_hour:02d}{_minute:02d}",
+                name="Option Chain Dispatch",
+                misfire_grace_time=1800,      # the workflow itself skips a start after 15:28 IST
+            )
+        logger.info("  Option chain    : 11:00, 13:30, 15:00 + 15:15 IST, Mon-Fri (GitHub Actions dispatch)")
     else:
         logger.warning("CENTURION_GH_DISPATCH_TOKEN is not set: no GitHub Actions dispatch jobs")
 

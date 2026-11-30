@@ -96,6 +96,24 @@
       "max_per_source": 3,
       "status": "declared: no registry yet (GF1 N = 2; GAM2, plan 5ce, FAIL 25 Nov: N = 3; PEAD1, plan 5ch, FAIL 27 Nov: N = 4)",
       "as_of": "2026-11-27"
+    },
+    "regime": {
+      "registry": null,
+      "count": null,
+      "protocol_row": "Regime",
+      "n": 0,
+      "max_configurations": 3,
+      "status": "RGM1: S1 and S2 pre-registered 28 Nov; D after SCT1; trials from January (arithmetic on the recorded walk-forward, on the Mac)",
+      "as_of": "2026-11-28"
+    },
+    "supertrend_sleeve": {
+      "registry": "data/nse_engine/runs_supertrend",
+      "count": "distinct_configs",
+      "protocol_row": null,
+      "n": 0,
+      "max_configurations": 3,
+      "status": "TA2 pre-registered 28 Nov (your call: its own equity-sleeve family); built and run after the RA1 verdict",
+      "as_of": "2026-11-28"
     }
   }
 }
