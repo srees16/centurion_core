@@ -15,8 +15,19 @@ session; the D3 ladder changes it later), the book's cash, and the quantity
 it bought of each symbol.  The planner sees only ledger symbols, at
 ``min(ledger, broker)`` quantity, and ``min(ledger cash, broker cash)`` (a
 dry run, which sends nothing, plans the ledger's cash: LN-T35); stops
-are reconciled only for ledger symbols.  Holding an engine symbol personally
-as well is not supported: the broker cannot tell whose shares are whose.
+are reconciled only for ledger symbols.
+
+**Your own shares of a stock the book also holds (tracker HOLD1).**  The broker
+pools them, so the ledger also keeps ``personal``: your quantity of each stock,
+set at each session's end and moved by the day's trades placed outside the
+engine (``split_outside``).  The engine's orders carry its tag; a stop GTT's
+sale is the book's; any other sale is yours up to your quantity and only the
+rest comes out of the book's shares; a buy is yours.  The broker's quantity
+less yours is what the book can hold (``book_view``), so a sale or purchase of
+your own never moves the ledger, and a missed session never adopts your
+shares.  Not solvable here: the stop GTTs are one per stock (keep your own
+stop GTTs off the book's stocks), and the tax department matches a demat
+account's sales oldest-first, so the two sets of tax lots still mix.
 
 A session, run after the NSE bhavcopy is in the store:
 
@@ -74,7 +85,7 @@ import tempfile
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Set, Tuple
 
 import pandas as pd
 
@@ -84,6 +95,7 @@ ENV_LIVE_SCHEMA = "CENTURION_LIVE_SCHEMA"
 ENV_LIVE_CAPITAL = "CENTURION_LIVE_CAPITAL"
 DEFAULT_LIVE_SCHEMA = "live"
 LIVE_LEDGER_KEY = "live_ledger"            # {"capital", "cash", "positions": {sym: qty}, "entries", "stops", "stop_basis", "stops_prev", "symbols", "session"}
+#                                            and "personal": {sym: your own qty} (HOLD1)
 LIVE_ORDERS_KEY = "live_orders"            # orders placed at the last live session (JSON)
 LIVE_ORDERS_PENDING_KEY = "live_orders_pending"   # placed orders the order book has not yet accounted for (LN-T6)
 LIVE_ORDERS_LOG_PREFIX = "live_orders_log:"       # + decision date: that session's orders, kept for good (LX1)
@@ -265,6 +277,10 @@ def apply_ledger_events(ledger: dict, data, session) -> Tuple[List[str], float, 
             new, _ = rebase_quantity(q, e["share_factor"])
             positions[sym] = new
             ledger.setdefault("ca_pending", {})[sym] = {"ex_date": day, "quantity": new}
+            mine = int((ledger.get("personal") or {}).get(sym, 0))
+            if mine:                                      # HOLD1: your shares of it split alike (book_view)
+                ledger["personal"][sym] = rebase_quantity(mine, e["share_factor"])[0]
+                ledger["ca_pending"][sym]["personal_before"] = mine
             rows.append(row(sym, "", q, new, e["share_factor"], 0.0, f"split/bonus factor {e['share_factor']:.4g}: "
                             f"{q} -> {new} shares", key))
             applied.append(key)
@@ -291,7 +307,7 @@ def rekey_ledger(ledger: dict, renames: Dict[str, str]) -> List[str]:
         if new in positions:
             notes.append(f"{old} is now {new}, but the ledger holds both: not merged, check Kite")
             continue
-        for key in ("positions", "entries", "stops", "stop_basis", "ca_pending", "isins"):
+        for key in ("positions", "entries", "stops", "stop_basis", "ca_pending", "isins", "personal"):
             m = ledger.get(key) or {}
             if old in m:
                 m[new] = m.pop(old)
@@ -478,9 +494,11 @@ def orders_records(decision_date: str, orders: List[dict], refs: Dict[str, float
     return doc, log
 
 
-def external_sells(order_book: List[dict], symbols, session, dp_charge_inr: float) -> List[dict]:
+def external_sells(order_book: List[dict], symbols, session, dp_charge_inr: float,
+                   book_share: Optional[Dict[str, int]] = None) -> List[dict]:
     """CNC sells today of ledger ``symbols`` the engine did not place (GTT stop, manual), with what they
-    filled: complete, or cancelled after a part fill."""
+    filled: complete, or cancelled after a part fill.  ``book_share`` (``split_outside``), when given, books
+    each sale only for its part that came out of the book's shares, by order id; None books it whole."""
     from kite_connect.trading.nse_instruments import to_engine
     from kite_connect.trading.order_status import order_terminal
     from nse_engine.costs import statutory_cost
@@ -496,28 +514,87 @@ def external_sells(order_book: List[dict], symbols, session, dp_charge_inr: floa
         filled = int(o.get("filled_quantity") or 0)
         if not order_terminal(o.get("status")) or filled <= 0:    # LS2: one cancelled part-filled sold what it filled
             continue
+        qty = filled if book_share is None else int(book_share.get(str(o.get("order_id") or ""), 0))
+        if qty <= 0:                                     # HOLD1: your own shares only
+            continue
         px = float(o.get("average_price") or 0.0)
         rows.append({"order_id": str(o.get("order_id") or ""), "session_date": day, "decision_date": "",
                      "source": SOURCE_EXTERNAL, "symbol": sym, "side": "SELL", "status": "FILLED",
-                     "requested_qty": int(o.get("quantity") or filled), "quantity": filled,
+                     "requested_qty": int(o.get("quantity") or filled), "quantity": qty,
                      "ref_price": float(o.get("trigger_price") or 0.0), "fill_price": px, "impact_bps": 0.0,
-                     "costs_inr": round(statutory_cost(filled * px, "SELL", pd.Timestamp(session), dp_charge_inr,
+                     "costs_inr": round(statutory_cost(qty * px, "SELL", pd.Timestamp(session), dp_charge_inr,
                                                        symbol=sym), 2),
-                     "note": f"not placed by the engine (tag {o.get('tag') or '-'}): GTT stop or manual",
+                     "note": f"not placed by the engine (tag {o.get('tag') or '-'}): GTT stop or manual"
+                             + (f"; {filled - qty} of the {filled} sold were yours" if qty < filled else ""),
                      "occurred_at": f"{day}T09:15:00+05:30"})
     return rows
 
 
+def split_outside(order_book: List[dict], symbols, personal: Mapping[str, int],
+                  gtt_orders: Optional[Set[str]]) -> Tuple[Dict[str, int], Dict[str, int]]:
+    """Today's filled CNC trades placed outside the engine, split between you and the book (tracker HOLD1).
+
+    Returns (yours, book): your quantity of each stock after them, from ``personal`` (yours at the last session),
+    and by order id the part of a sale of a ledger ``symbols`` stock that came out of the book's shares.  A stop
+    GTT's sale (its order in ``gtt_orders``) is the book's whole; any other sale is yours up to your quantity, the
+    rest the book's; a buy is yours.  ``gtt_orders`` None (the GTT history unread): every sale of a ledger stock is
+    the book's, as before HOLD1, so the book never counts on shares that may be gone.  In the order book's order.
+    """
+    from kite_connect.trading.nse_instruments import to_engine
+    from kite_connect.trading.order_status import order_terminal
+
+    yours = {str(s): int(q) for s, q in (personal or {}).items() if int(q) > 0}
+    book: Dict[str, int] = {}
+    for o in order_book or []:
+        if str(o.get("tag") or "").startswith("NE") or str(o.get("product") or "CNC").upper() != "CNC":
+            continue
+        filled = int(o.get("filled_quantity") or 0)
+        if not order_terminal(o.get("status")) or filled <= 0:
+            continue
+        sym, oid = to_engine(str(o.get("tradingsymbol") or "")), str(o.get("order_id") or "")
+        if str(o.get("transaction_type") or "").upper() == "BUY":
+            yours[sym] = yours.get(sym, 0) + filled
+            continue
+        if sym in symbols and (gtt_orders is None or oid in gtt_orders):
+            book[oid] = filled
+            continue
+        own = min(filled, yours.get(sym, 0))
+        yours[sym] = yours.get(sym, 0) - own
+        if filled > own and sym in symbols:
+            book[oid] = filled - own                     # sold past your own shares: out of the book's
+    return {s: q for s, q in yours.items() if q > 0}, book
+
+
+def book_view(broker_holdings: Mapping[str, Any], personal: Mapping[str, int],
+              ca_pending: Optional[Mapping[str, dict]] = None) -> Dict[str, dict]:
+    """The broker's holdings less your own shares (tracker HOLD1): what the book can hold of each stock.
+
+    After a split or bonus (``ca_pending``) the broker shows the old count until it credits the new shares, and
+    a sale or a missed session on the way can hide which it shows; until the credit the larger of your counts
+    before (``personal_before``) and after it comes off, so the book never counts your shares as its own (it may
+    sell a little less of that stock for a session or two)."""
+    out: Dict[str, dict] = {}
+    for sym, h in broker_holdings.items():
+        raw = int(h.get("quantity") or 0)
+        mine = int((personal or {}).get(sym, 0))
+        before = ((ca_pending or {}).get(sym) or {}).get("personal_before")
+        if before is not None:                           # until the credit: never yours as the book's
+            mine = max(mine, int(before))
+        out[sym] = {**h, "quantity": max(0, raw - mine)} if mine > 0 else h
+    return out
+
+
 def failed_stop_sells(gtts: List[dict], order_book: List[dict], symbols, held: Dict[str, int],
-                      session) -> Dict[str, str]:
+                      session, personal: Optional[Mapping[str, int]] = None) -> Dict[str, str]:
     """{symbol: alert line} for today's sells of ledger ``symbols`` that did not go through (tracker AL4, LN-T17).
 
     A stop GTT that changed today (triggered, rejected or disabled) whose order
     failed at Kite, was rejected, or was cancelled short of its quantity; and a
-    CNC sell placed outside the engine that was rejected.  Only names the
-    broker still ``held`` after today's fills count: a GTT that fired after
-    the engine's exit had sold the name is not a failure.  Each line carries
-    Kite's own text and a fix hint (``order_status.rejection_hint``).
+    CNC sell placed outside the engine that was rejected, unless it was within
+    your own shares (``personal``, HOLD1).  Only names the book still ``held``
+    after today's fills count: a GTT that fired after the engine's exit had
+    sold the name is not a failure.  Each line carries Kite's own text and a
+    fix hint (``order_status.rejection_hint``).
     """
     from kite_connect.trading.nse_instruments import to_engine
     from kite_connect.trading.order_status import rejection_hint
@@ -558,6 +635,7 @@ def failed_stop_sells(gtts: List[dict], order_book: List[dict], symbols, held: D
     for o in order_book or []:                           # a sell placed outside the engine, rejected
         sym = to_engine(o.get("tradingsymbol"))
         if (sym in symbols and sym not in out and held.get(sym, 0) > 0 and str(o.get("order_id")) not in gtt_orders
+                and int(o.get("quantity") or 0) > int((personal or {}).get(sym, 0))
                 and not str(o.get("tag") or "").startswith("NE")
                 and str(o.get("transaction_type") or "").upper() == "SELL"
                 and str(o.get("product") or "CNC").upper() == "CNC" and str(o.get("status") or "").upper() == "REJECTED"):
@@ -652,9 +730,14 @@ def reconcile_missed(ledger: dict, pending: List[dict], broker_qty: Dict[str, in
 
 def manual_reconcile(ledger: dict, items: Dict[str, Tuple[int, float]], session, dp_charge_inr: float
                      ) -> Tuple[dict, List[dict]]:
-    """``--reconcile SYM=QTY@PX``: set the ledger's SYM to QTY, booking the difference at PX (LN-T6)."""
+    """``--reconcile SYM=QTY@PX``: set the ledger's SYM to QTY, booking the difference at PX (LN-T6).
+
+    With your own shares tracked (``personal``), the next session takes yours of SYM as the broker's quantity less
+    the book's (``personal_check``): the owner's figure for the book settles both."""
     day = pd.Timestamp(session).normalize()
     rows = []
+    if "personal" in ledger:
+        ledger = {**ledger, "personal_check": sorted(set(ledger.get("personal_check") or []) | set(items))}
     for sym, (qty, px) in items.items():
         delta = int(qty) - int((ledger.get("positions") or {}).get(sym, 0))
         if delta:
@@ -905,17 +988,12 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
                     f"{f['side']} {f['symbol']} not (fully) filled: {f['note']}")
     elif decision:
         report["notes"].append(f"orders decided {decision}: outcomes already read")
+    waiting = {str(o.get("symbol")) for o in pending}    # orders whose fills the broker's quantities must explain
     try:
         order_book = kite.orders() or []
     except Exception as exc:                             # noqa: BLE001
         order_book = []
         report["alerts"].append(f"order book unavailable: {exc}")
-    report["external"] = external_sells(order_book, set(ledger.get("positions") or {}), session, dp)
-    for e in report["external"]:
-        cooldown[str(e["symbol"])] = session
-    if report["external"]:
-        report["alerts"].append("sold outside the engine today (GTT stop or manual): "
-                                + ", ".join(f"{e['symbol']} x{e['quantity']}" for e in report["external"]))
     from kite_connect.trading.gtt_stops import list_stop_gtts
 
     gtt_error = None                                      # AL4: today's stop sells that did not go through
@@ -924,8 +1002,39 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
     except Exception as exc:                              # noqa: BLE001 - the GTT book's own alert covers it
         logger.warning("GTT history unavailable for the failed-sell check: %s", exc)
         gtt_history, gtt_error = [], exc
-    stop_failures = failed_stop_sells(gtt_history, order_book, set(ledger.get("positions") or {}),
-                                      {s: int(h.get("quantity") or 0) for s, h in broker_holdings.items()}, session)
+    # HOLD1: your own shares of the book's stocks.  Untracked until a session has recorded them (the first live
+    # session, or a ledger from before HOLD1): then every outside sale of a ledger stock is the book's, as before.
+    ledger_syms = set(ledger.get("positions") or {})
+    tracked = isinstance(ledger.get("personal"), dict)
+    personal: Dict[str, int] = {}
+    book_share: Optional[Dict[str, int]] = None
+    if tracked:
+        prev = ledger.get("personal_prev") or {}
+        if prev.get("session") == tonight:                # a re-run (LS2): from where this session started
+            base = dict(prev.get("personal") or {})
+        else:
+            base = dict(ledger["personal"])
+            ledger["personal_prev"] = {"session": tonight, "personal": base}
+        gtt_orders = None if gtt_error is not None else {
+            str(g["order_result"].get("order_id")) for g in gtt_history
+            if isinstance(g.get("order_result"), dict) and g["order_result"].get("order_id")}
+        personal, book_share = split_outside(order_book, ledger_syms, base, gtt_orders)
+    report["external"] = external_sells(order_book, ledger_syms, session, dp, book_share)
+    if tracked and ledger.get("personal_check"):          # after a --reconcile: the owner's figure for the book decides
+        expected = apply_fills(ledger, report["fills"] + report["external"], session, dp).get("positions") or {}
+        for s in ledger["personal_check"]:
+            raw = int((broker_holdings.get(s) or {}).get("quantity") or 0)
+            personal[s] = max(0, raw - int(expected.get(s, 0)))
+        personal = {s: q for s, q in personal.items() if q > 0}
+    book_held = book_view(broker_holdings, personal, ledger.get("ca_pending"))   # untracked: the broker's own
+    for e in report["external"]:
+        cooldown[str(e["symbol"])] = session
+    if report["external"]:
+        report["alerts"].append("sold outside the engine today (GTT stop or manual): "
+                                + ", ".join(f"{e['symbol']} x{e['quantity']}" for e in report["external"]))
+    stop_failures = failed_stop_sells(gtt_history, order_book, ledger_syms,
+                                      {s: int(h.get("quantity") or 0) for s, h in book_held.items()}, session,
+                                      personal if tracked else None)
     planned_stops = ({o["symbol"]: (o["stop_price"], [decision, o.get("ref_price")]) for o in placed_doc.get("orders", [])
                       if str(o.get("side")).upper() == "BUY" and o.get("stop_price")}
                      if decision and pd.Timestamp(decision) < session else {})
@@ -958,7 +1067,7 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
         if gtt_error is not None:                         # then a shortfall stays unexplained
             report["alerts"].append(f"GTT history unavailable for the reconcile: {gtt_error}")
         awaiting = ledger.get("ca_pending") or {}
-        seen_qty = {s: int(h["quantity"]) for s, h in broker_holdings.items()}
+        seen_qty = {s: int(h["quantity"]) for s, h in book_held.items()}
         # split/bonus shares on their way (LN-T4) count as held, unless an order of that name is unaccounted for:
         # then the broker's own quantity decides, and a gap it cannot explain blocks buys (game day GD1)
         ordered = {str(o.get("symbol")) for o in pending}
@@ -966,7 +1075,9 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
                          for s in awaiting if s not in ordered})
         rows, adopted_entries, gtt_cooldown, unexplained = reconcile_missed(
             provisional, pending, seen_qty,
-            {s: float(h.get("avg_price") or 0.0) for s, h in broker_holdings.items()}, triggered, view, session, dp)
+            {s: float(h.get("avg_price") or 0.0) for s, h in broker_holdings.items()
+             if not personal.get(s)},                     # with yours in it, the broker's average is not the book's
+            triggered, view, session, dp)
         if rows:
             report["fills"] += [r for r in rows if r["source"] == SOURCE_ENGINE]
             report["external"] += [r for r in rows if r["source"] == SOURCE_EXTERNAL]
@@ -1010,7 +1121,7 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
         plan_cash = float(ledger["cash"])
         report["notes"].append(f"dry run: planned with the book's cash {plan_cash:,.0f}; the account holds "
                                f"{broker_cash:,.0f}, which a live session would plan with")
-    holdings, cash, scope_alerts = scoped_book(ledger, broker_holdings, plan_cash, factors, bought_today,
+    holdings, cash, scope_alerts = scoped_book(ledger, book_held, plan_cash, factors, bought_today,
                                                critical=critical, stop_failures=stop_failures)
     report["alerts"].extend(scope_alerts)
     for fail in stop_failures.values():                   # AL4: a failure scoped_book had no line to replace
@@ -1021,7 +1132,7 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
                                          **{x: h["isin"] for x, h in broker_holdings.items() if h.get("isin")}}.items()
                        if s in (ledger.get("positions") or {})}
     for sym, w in list((ledger.get("ca_pending") or {}).items()):     # LN-T4: credited, or overdue
-        bq = int((broker_holdings.get(sym) or {}).get("quantity") or 0)
+        bq = int((book_held.get(sym) or {}).get("quantity") or 0)
         waited = int(((view.dates > pd.Timestamp(w["ex_date"])) & (view.dates <= session)).sum())
         if bq >= int((ledger.get("positions") or {}).get(sym, 0)) or sym not in (ledger.get("positions") or {}):
             ledger["ca_pending"].pop(sym)
@@ -1032,6 +1143,22 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
     outside = sorted(set(broker_holdings) - set(ledger.get("positions") or {}))
     if outside:
         report["notes"].append(f"{len(outside)} holding(s) outside the book, left alone: {', '.join(outside[:10])}")
+    positions_now = ledger.get("positions") or {}
+    shared = sorted(s for s in positions_now if personal.get(s, 0) > 0)
+    if shared:
+        report["notes"].append(f"{len(shared)} of the book's stock(s) also held by you, kept apart: "
+                               + ", ".join(f"{s} (book {positions_now[s]}, yours {personal[s]})" for s in shared[:10]))
+    # HOLD1: yours of each stock tonight, for tomorrow.  A stock the book holds or has orders in keeps the
+    # tracked figure, so a fill the book has not read is never counted as yours; any other stock is all yours.
+    raw_qty = {s: int(h.get("quantity") or 0) for s, h in broker_holdings.items()}
+    if tracked:
+        followed = set(positions_now) | waiting | {str(o.get("symbol")) for o in placed_doc.get("orders", [])}
+        mine = {**{s: q for s, q in raw_qty.items() if s not in followed},
+                **{s: int(personal.get(s, 0)) for s in followed}}
+    else:
+        mine = {s: q - int(positions_now.get(s, 0)) for s, q in raw_qty.items()}
+    ledger["personal"] = {s: q for s, q in sorted(mine.items()) if q > 0}
+    ledger.pop("personal_check", None)
     closes = close_ff.iloc[-1]
     marked = mark_book(holdings, float(ledger["cash"]), closes)
     closed_today = sum(1 for f in report["fills"] + report["external"] if f["side"] == "SELL" and f["status"] == "FILLED")
@@ -1084,7 +1211,7 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
             today_flow = float(decision.flow)
             ledger["capital"] = float(decision.capital)
             ledger["cash"] = float(ledger["cash"]) + today_flow
-            holdings, cash, _ = scoped_book(ledger, broker_holdings, broker_cash, factors, bought_today)
+            holdings, cash, _ = scoped_book(ledger, book_held, broker_cash, factors, bought_today)
             scope["holdings"], scope["cash"] = holdings, cash
             marked = mark_book(holdings, float(ledger["cash"]), closes)
     all_flows = pd.concat([prior_flows[prior_flows.index < session],
@@ -1163,7 +1290,7 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
             plan.orders = [o for o in plan.orders if not (o.side == "BUY" and o.symbol in gap_syms)]
         for o in plan.orders:                            # LN-T4: sell only what the broker can deliver
             if o.side == "SELL" and o.symbol in (ledger.get("ca_pending") or {}):
-                sellable = int((broker_holdings.get(o.symbol) or {}).get("quantity") or 0)
+                sellable = int((book_held.get(o.symbol) or {}).get("quantity") or 0)   # the book's, not yours
                 if o.quantity > sellable:
                     report["notes"].append(f"{o.symbol}: sell cut {o.quantity} -> {sellable} (split/bonus shares "
                                            "not yet credited)")
