@@ -804,6 +804,10 @@ def test_the_books_come_back_beside_the_rag_engine_not_into_data(tmp_path, monke
         "nse_engine_dispatch_retry": ("_dispatch_nse_paper_workflow", 20, 30, "mon-fri", 3600),
         "kite_login_reminder": ("_dispatch_kite_login_reminder", 9, 0, "mon-fri", 1800),
         "kite_login_reminder_evening": ("_dispatch_kite_login_reminder", 17, 30, "mon-fri", 1800),
+        "option_chain_1100": ("_dispatch_option_chain", 11, 0, "mon-fri", 1800),
+        "option_chain_1330": ("_dispatch_option_chain", 13, 30, "mon-fri", 1800),
+        "option_chain_1500": ("_dispatch_option_chain", 15, 0, "mon-fri", 1800),
+        "option_chain_1515": ("_dispatch_option_chain", 15, 15, "mon-fri", 1800),
         "newsletter": ("_send_newsletter", 10, 0, "sat", 3600),
         "newsletter_retry": ("_send_newsletter", 13, 0, "sat", 3600)}),
     ({}, {}),
@@ -839,13 +843,68 @@ def test_the_space_scheduler_registers_its_jobs_at_their_ist_times(monkeypatch, 
     assert jobs == expected and started == [True]
 
 
+@pytest.mark.lesson("L-CHAIN-CRON", pattern="F2", date="2026-11-30", source="OX1",
+                    summary="The option-chain recorder relied on GitHub's crons alone, and none of its four fired on "
+                            "its first day; a timed job is dispatched by the Space's scheduler, the crons a backup")
+def test_the_space_starts_the_option_chain_snapshot_at_the_workflows_own_times():
+    """OX1 (30 Nov 2026): GitHub started none of the snapshot's four crons on its first day, so the Space dispatches it
+    on time; its times stay those of the workflow's crons (UTC there), which remain the backup."""
+    import re
+    from pathlib import Path
+
+    import scheduler
+
+    text = (Path(__file__).resolve().parent.parent / ".github/workflows/option-chain.yml").read_text()
+    utc = [(int(h), int(m)) for m, h in re.findall(r'- cron: "(\d+) (\d+) \* \* 1-5"', text)]
+    ist = sorted(divmod(h * 60 + m + 330, 60) for h, m in utc)                    # IST is UTC + 5:30
+    assert len(utc) == 4 and ist == sorted(scheduler.OPTION_CHAIN_TIMES)
+
+
+@pytest.mark.parametrize("job,workflow,record", [
+    ("_dispatch_option_chain", "option-chain.yml", "option_chain_dispatch"),
+    ("_dispatch_kite_login_reminder", "kite-login-reminder.yml", "kite_login_reminder_dispatch"),
+])
+def test_a_quiet_dispatch_starts_its_workflow_and_records_a_failure_without_raising(monkeypatch, tmp_path, job,
+                                                                                     workflow, record):
+    import io
+    import urllib.error
+
+    import scheduler
+
+    monkeypatch.setattr("scheduling.cache._DB_PATH", tmp_path / "cache.sqlite3")   # the job log: never the real one
+    sent, saved = [], []
+    answer = [204]
+
+    def dispatch(wf, inputs, token):
+        sent.append((wf, inputs, token))
+        if isinstance(answer[0], Exception):
+            raise answer[0]
+        return answer[0]
+
+    monkeypatch.setattr(scheduler, "_github_dispatch", dispatch)
+    monkeypatch.setattr(scheduler, "_save_run",
+                        lambda job_id, rec: saved.append((job_id, rec["status"], rec.get("http"))))
+    monkeypatch.delenv("CENTURION_GH_DISPATCH_TOKEN", raising=False)
+    getattr(scheduler, job)()
+    assert sent == [] and saved == []                                               # no secret: the Space stays quiet
+    monkeypatch.setenv("CENTURION_GH_DISPATCH_TOKEN", "t")
+    for answer[0], expected in ((204, ("success", 204)), (500, ("error", 500)),
+                                (urllib.error.HTTPError("u", 403, "no", {}, io.BytesIO(b"not accessible")),
+                                 ("error", 403)),
+                                (OSError("network down"), ("error", None))):
+        getattr(scheduler, job)()
+        assert sent[-1] == (workflow, {}, "t") and saved[-1] == (record, *expected)
+    assert len(sent) == len(saved) == 4
+
+
 @pytest.mark.lesson("L-SPACE-SLEEP", pattern="F2", date="2026-11-23", source="KLR1",
                     summary="The 09:00 IST Kite login reminder was never dispatched: the free Space, whose in-process "
                             "scheduler holds the job, sleeps after 48 h without a visit, and GitHub's crons run hours late")
 def test_the_space_is_visited_every_six_hours_every_day_and_a_failed_visit_never_fails_the_run():
     """KLR1: every job the Space's scheduler holds (the 09:00 and 17:30 reminder dispatches, the 19:00 nightly and its
-    retry, the newsletter) is skipped while the Space sleeps.  A visit every 6 hours, weekends included, keeps it awake
-    even when GitHub starts the run hours late; a failed visit is logged, never a failed run (PF1: no new alerts)."""
+    retry, the option-chain snapshots, the newsletter) is skipped while the Space sleeps.  A visit every 6 hours,
+    weekends included, keeps it awake even when GitHub starts the run hours late; a failed visit is logged, never a
+    failed run (PF1: no new alerts)."""
     from pathlib import Path
 
     text = (Path(__file__).resolve().parent.parent / ".github/workflows/space-keepalive.yml").read_text()

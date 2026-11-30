@@ -294,7 +294,30 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  4. NEEDS YOU [!]
 --------------------------------------------------------------------------------
+ >>> MON 30 NOV - YOUR ACTIONS (a trading day; SCT1 day 1).  DONE: 09:00 Kite login; LIQUIDCASE bought (18 at
+     117.17); first option-chain snapshot 11:04 (OX1, run started by hand at your ask: 295 contracts, all but 2
+     two-sided, 0.06 MB).  GitHub started none of the other three: fix OX1S built (section 8), merge it to main
+     before 9 Dec, when the 0.37 rule's first window opens.  Left: Wednesday 2 Dec, once LIQUIDCASE shows without
+     T1: Claude re-reads your cash, then SCT1's AMO pair that evening, read at Thursday's open.
  >>> DONE 27 Nov: PL-14's contract notes received (11 and 16 Nov, and the ledger); compared (section 8).
+ >>> SCT1 (28 Nov): same-day sale credit test for RGM1's D (your idea; you place every order, Claude reads Kite
+     read-only).  STEP 1 DONE 30 Nov 09:21:55: BUY 18 LIQUIDCASE CNC LIMIT 117.20 COMPLETE at 117.17 (order
+     261130150132408, you placed it; Claude's one-time attempt at your request was refused by Kite, the Mac is not
+     the registered static IP, no order made); free cash Rs 172.54.  Was: 1. Buy LIQUIDCASE (CNC, LIMIT) with nearly
+     all your free cash, leaving under Rs 500; Claude gives the exact quantity after reading your balance
+     (LIQUIDCASE closed Rs 117.16 on 27 Nov).  Wait until it shows in holdings without the T1 tag (bought Monday:
+     Wednesday morning).  2. Claude reads your free cash again.  3. That evening after 16:00: AMO SELL all the
+     LIQUIDCASE, LIMIT about 0.5% below its close; then AMO BUY (CNC, LIMIT close +1%) of 1 RELIANCE (your call 30
+     Nov: a liquid stock you do not hold, so its sale cannot be confused with yours; Rs 1,382.90 on 30 Nov, between
+     your free cash and the sale; TCS at Rs 2,559 is above the sale); note whether Kite accepts the BUY when
+     placed, screenshot.  4. Next morning after 09:15 Claude reads both orders.  Filled = same-day credit works and D
+     proceeds; rejected at placement or at the open = D stops (S1, S2 and J4 no longer depend on it, RGMF).  Do it
+     before D3's Rs 3 lakh lands.
+ >>> HOLD1 (30 Nov): your own holdings share the canary's Kite account (found reading SCT1's balance: about 170
+     stocks and ETFs besides HDFCBANK and INFY, many in the engine's universe, e.g. SBIN, AXISBANK, BEL, HAL,
+     BHEL).  live_session's rule: holding an engine stock personally as well is not supported (the broker cannot
+     tell whose shares are whose: sales and first-in-first-out tax lots mix).  Your call before go-live: a separate
+     Zerodha account for the canary, or a list of symbols the engine must never trade.
  >>> D3 (27 Nov): fund the Kite account with Rs 3 lakh in cash before the canary's first live session (~late Dec).
  >>> RAG2 (17 Nov): for the RAG engine to answer with Claude, an API key from the Anthropic Console (console.anthropic.com,
      same email as claude.ai; a small prepaid credit; the key starts sk-ant-api).  Put it in centurion_core/.env and
@@ -367,20 +390,17 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
  >>> DONE 27 Nov: OX1 merged to main (#354, #355; pytest and pytest-all passed).  "NIFTY option-chain snapshots" is
      active; first scheduled run Mon 30 Nov 05:30 UTC (11:00 IST).  It uses your daily Kite login, nothing else.
      Claude runs the rule on Mon 18 Jan 2027 (plan 5cg).
- >>> TESTS: THREE AREAS NEED YOUR CALL (TS2, 15 Nov): test, leave, or retire
-     1. Options research modules with no test (structures, backtest, signal_futures, book_rounds,
-        option_chain, fo_anomalies, the three strategy files, options_monitor: about 2,750 statements).
-        They are research tools, not the nightly path; the nightly A1 overlay is now tested.
-     2. Legacy services behind the legacy pages (services/research, signals, execution, risk: 0-6%).
-        DECIDED 20 Nov (RF0d, your go on the audit's recommendation): off the paper runner after RA1,
-        then behind legacy/, then retired item by item after study (F&O, strategy and RL rules hold).
-     3. The frontend (centurion_core-fe): no test script at all.
- >>> AFTER RA1: COST RATES (PL-15, found 14 Nov; lesson L-RATES-2026, review by 31 Dec)
-     Four published rates are not in the cost models: NSE's charge on shares 0.00307% (model 0.00297%),
-     futures 0.00183% (0.00173%), options 0.03553% (0.03503%), and the DP charge Rs 15.34 (15.93).  Small
-     and partly offsetting.  Your decision after the verdict: apply them as a new cost-model version (the
-     same-window configurations are then re-run, no new trials, as for models 2 and 3), or waive.
-     python -m nse_engine.validation.rates shows them.
+ >>> DONE 28 Nov: TS2's three test areas decided (items 1 and 3 your yes 28 Nov, item 2 on 20 Nov); queued after 19
+     Dec (section 6, TS2).
+ >>> AFTER RA1: COST RATES (PL-15, found 14 Nov; lesson L-RATES-2026, review by 31 Dec).  DECIDED 28 Nov (your
+     call): apply them as a new cost-model version after the RA1 verdict (the same-window configurations re-run, no
+     new trials, as for models 2 and 3).  Four published rates not yet in the models: NSE's charge on shares
+     0.00307% (model 0.00297%), futures 0.00183% (0.00173%), options 0.03553% (0.03503%), and the DP charge Rs
+     15.34 once per stock and day (15.93 per sell fill).  Standing rule (your call 28 Nov): the engine always runs
+     the real-world costs; every published change (STT, exchange and SEBI fees, stamp duty, GST, DP, Zerodha's
+     brokerage) becomes a dated row in nse_engine.validation.rates and a cost-model version from its effective
+     date; found by the rates reading after each Budget and every quarter, and by LX1's contract-note check on live
+     fills (after 19 Dec).
  >>> A1 EVENT LIST: sleeves.EVENT_DATES holds 2027-02-01, the customary Budget date (added 1 Nov at your call, not yet
      announced).  Correct it if the date differs.  After it passes the nightly overlay alerts until the next is added.
  >>> OPTIONS PAGE (OPT1)
@@ -1121,11 +1141,17 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
                  412 functions; after filters, 75 non-strategy candidates
                  (1,083 lines); 17 strategy items and 2 ORM models kept.
                                                               Prompt: do H3b
-[ ] P3  TS2  Test gaps, after round three (15-16 Nov, section 8; tests only).  What is left is lower
-             value: ind_stocks routes (25%; the legacy analysis pages), the screener's read routes, the
-             runner's legacy pipeline, the paper trader's yfinance trailing stop and poll (legacy path).
-             After your answers in NEEDS YOU: the options research modules, the legacy services and
-             the frontend.                                  Prompt: do TS2
+[ ] P3  TS2  Test gaps, after round three (15-16 Nov, section 8; tests only).  DECIDED 28 Nov (your yes to the
+             recommendation), to build after PF1 (Sat 19 Dec): (1) the options research modules stay untested as
+             research tools (kept by your F&O rule), with one test that every one of them imports, and one test of
+             option_chain.fetch_option_chain with Kite mocked (the web API's option-chain endpoint, their one live
+             path; structures reaches mcx_trend only through evaluate, research); (2) the frontend: a small
+             unit-test suite for the shared helpers in lib/ (number and percent formatting, verdict summaries, the
+             API client's errors), no browser end-to-end tests (Vercel's build already runs the type check on every
+             push).  The legacy services: decided 20 Nov (RF0d).  Lower value, unchanged: ind_stocks routes (25%; the
+             legacy analysis pages), the screener's read routes, the runner's legacy pipeline, the paper trader's
+             yfinance trailing stop and poll.
+                                                                                        Prompt: do TS2 (after 19 Dec)
 [~] P2  PL-14 First fixtures DONE 27 Nov (section 8; L-COST-NOTES guarded).  Left, with LX1 after PF1 (19 Dec): parse
              each live fill's contract note and flag drift over a threshold.  After RA1, with L-RATES-2026: DP at Rs
              15.34 once per stock and day (the model charges Rs 15.93 per sell fill).
@@ -1139,8 +1165,53 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              orders matched to the reference's; on a fail, hold at Rs 3L and fix, no step up, no return to dry
              runs.  TO BUILD after PF1 (Sat 19 Dec), run over the canary's stored fills from its first session: the
              fill test, the order match and the return test, with PL-14's contract notes.  After RA1: funding=live in
-             the live reference (it funds as the model today).
+             the live reference (it funds as the model today).  Records: each session's planned and sent orders, with
+             the limit sent and Kite's answer, are kept from the first live session (LX1A, 28 Nov); Claude reads
+             live_orders_log:<date> the morning after it.
                                                                                         Prompt: do LX1 (after 19 Dec)
+[ ] P1  DRY5 Go-live dry-run rule: the last 5 scheduled dry runs all clean, not any 5 of the 30 the log keeps (your
+             yes 28 Nov; build after PF1, Sat 19 Dec, before the canary's first live session).  Today: 25 clean of
+             30, all in a row since LN-T35 (16 Oct); the 5 not clean, 9-15 Oct, came before it (0 orders, 1 alert
+             each).  Why: capital_ladder.readiness counts clean runs anywhere in the log, so a login or broker-read
+             failure in go-live week would not block it; the first real session still stops on its own failures, so
+             a weaker signal, not a safety hole.  Decide at build: whether a session with no dry run (no login)
+             counts as not clean.  Test in tests/test_go_live.py.
+                                                                                       Prompt: do DRY5 (after 19 Dec)
+[ ] P2  RGM1 Regime research: a better switch between aggressive and defensive, Sharpe up in neutral and risk-off
+             (your objective 28 Nov; the book earns its excess only in risk-on, 1.02, against neutral -0.18 and
+             risk-off -0.96, live-like 2008-25; NIFTY TRI made 14.4% a year on risk-off days).  Family regime (new,
+             at most 3).  PRE-REGISTERED 28 Nov 21:59 IST, before any run: S1 the two-speed switch (plan 5ci) and S2
+             the put-call volume ratio as a contrarian re-entry (plan 5cj), both arithmetic on the recorded
+             walk-forward, judged against J4's base (the book J1 and MV1 leave).  Pass: excess Sharpe and alpha up,
+             bootstrap p <= 0.025; neutral and risk-off excess return each up on the same days; overlay cycle loss
+             <= 15%; MIT1 rotation p <= 0.05.  Run in January after J1 and MV1, beside J4 (by 5 Feb); if more than
+             one of J4, S1 and S2 passes, only the largest gain is built.  D (the same-open liquid sweep) is
+             pre-registered only after SCT1.  Paper books only for candidates that pass.  Deployed and paper books
+             untouched; go-live plan unchanged.
+                                                                          Prompt: do RGM1 (January, after J1 and MV1)
+[ ] P2  FUND1 Point-in-time fundamentals for quality and value streams (GTS1, your yes 28 Nov).  Need: values as
+             first reported with their filing dates, 2008-25 (your rule: 2008 in every store), delisted companies
+             kept, quarterly and annual P&L, balance sheet and cash flow, bulk export, a licence for internal
+             backtests.  Have: GT1's free NSE store, quarterly results from 2012 with publication stamps, about 40%
+             of filings not yet fetched; nothing for 2008-11.  Prices found 28 Nov: CMIE Prowess Rs 2.35 lakh a year
+             (Prowess dx about USD 4,350); Capitaline list Rs 2.5 lakh a year (offers Rs 0.3-1 lakh seen); ACE
+             Equity on request; Compustat, Capital IQ and Worldscope point-in-time exist globally, India coverage
+             unconfirmed, institutional prices.  Plan, cheapest first: 1. finish fetching GT1's store (free); 2. a
+             pre-registered quality signal through Phase 0's spanning screen on 2012-25 (free data); 3. only if it
+             passes, quotes and a trial from CMIE and Capitaline (and ACE) for 2008-11, checked against GT1's NSE
+             filings; 4. buy with your approval.  Earlier advice stands: cheap APIs restate history and are unfit
+             for backtests (Infra review, NS1-9).
+                                                                                              Prompt: do FUND1 step 1
+[ ] P2  TA2  Supertrend as a stock sleeve (TA1's GO).  PRE-REGISTERED 28 Nov 23:31 IST (plan 5ck), before any
+             further read; family supertrend_sleeve (your call: its own, registry data/nse_engine/runs_supertrend,
+             at most 3, configuration 1).  The engine as deployed with two changes: the forecast is Supertrend alone
+             (ATR 10 x 3, distance above the line = buy, the published direction), and stocks only.  Pass, all: the
+             sleeve's excess return t >= 3 with both halves positive; deflated Sharpe >= 0.95; 0.75 x book + 0.25 x
+             sleeve raises excess Sharpe and alpha, diversifier p <= 0.10 on both bases.  Tradable from a book of
+             about Rs 4 lakh (20 names, Rs 5,000 minimum trade).  Build and run after the RA1 verdict (from 16 Dec:
+             the engine code is frozen until then), one Kaggle run.  Risk stated: the one-month reversal again
+             (BT7).
+                                                                                        Prompt: do TA2 (after 15 Dec)
 [x] P1  D3A  DECIDED 27 Nov (your call): the live book starts from cash, once G4 is cleared and the other criteria
              as planned (D3, GT2I) are met.  The live reference also starts from cash, so they match; the live book
              is judged only against its own same-period backtest at its own capital, never against the paper book or
@@ -1674,6 +1745,130 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+30 Nov  OX1S The option-chain snapshot started by the Space's scheduler (your "yes, build A"; uncommitted).  GitHub's
+             crons started none of the recorder's four runs on its first day (only the 11:04 run, started by hand at
+             your ask), which put the 0.37 rule's windows at risk (about 9-21 Dec and 5-17 Jan; 10 sessions needed).
+             scheduler.py now dispatches option-chain.yml at 11:00, 13:30, 15:00 and 15:15 IST, Mon-Fri, as it does
+             the login reminders (same token, 30-minute misfire grace); the workflow's crons stay as the backup (a
+             late one can add a snapshot, as the design already allowed).  The reminder's dispatch shares one helper
+             with it, its behaviour and log lines unchanged.  Tests (test_paper_heartbeat.py): the jobs at their
+             times, those times equal to the workflow's crons, and both dispatches' success and failures recorded,
+             never raised; 5 deliberate breaks each fail one.  Lesson L-CHAIN-CRON (F2).  Checks: fast 1,399
+             passed; core-only 1,265 passed and 106 skipped; ruff adds nothing; mypy clean on scheduler.py.  RA1F:
+             plumbing only, no config, engine or book number.  Works once merged to main and live on the Space.
+28 Nov  TA1  Technical analysis, Phase 0 spanning screen on three untested signals (your ask; prior-art for
+             candlestick, Ichimoku and Supertrend 0 entries; standard settings fixed before the run; no trial
+             counted).  Screen: runners.run_spanning, 2012-25 month-ends (167), base beta, size, E/P and the
+             engine's forecast, 99 shuffles, 3 random-feature seeds; GO needs p <= 0.10 and a rise in every
+             seed.  Ichimoku (9/26/52, distance from the cloud): p 0.57, STOP.  Candlesticks (engulfings, hammers,
+             shooting stars, net over 21 sessions): p 0.56, STOP, the frontier a little lower.  Supertrend (Wilder
+             ATR 10 x 3, distance from the line): p 0.01, rises +0.38 / +0.23 / +0.32, GO; the long-short
+             frontier's Sharpe 2.44 -> 3.11; its linear version only p 0.10.  Read: the screen is gross, long-short
+             and monthly; a fast trend measure may be carrying the one-month reversal the engine's slow trend
+             misses, which lost on costs in this book (BT7's reversal -0.63% a trade, t -7.65), so only a net,
+             long-only, walk-forward test can tell.  Context: earlier technical studies all failed (DT1, BT7, WV1,
+             MIT1, O9, R10, AX1).  Journal: TA1 (the two STOPs).  Files: data/nse_engine/ta1 (gitignored); the STOPs'
+             files and code deleted 28 Nov with your approval; Supertrend's builder, candidate and result kept for
+             TA2.
+28 Nov  GTS1 Golden target, staged (your answers 28 Nov to four questions; desk, nothing run).  1. Two stages: about
+             0.7 live-like excess Sharpe by mid-2027 (D, lower trading costs, MCX, a better switch; today 0.43),
+             and 1.4 kept as the stretch that needs new uncorrelated streams.  2. Price point-in-time fundamentals
+             (FUND1, queue).  3. Research may target books up to Rs 1-2 crore (hedged and long-short designs,
+             futures lots); capital is not the constraint once the Ind module is shown to reach the golden target
+             reliably.  Live use of shorts still follows U28 and the capital ladder.  4. Core tuning stays closed
+             beyond J1 and MV1 (PBO 29.2% of 30%).  Why not fine-tuning: every tuning gain so far vanished in
+             walk-forward (GT2B, e4's exit rank, R0).
+28 Nov  RGMF Funding amendment to RGM1-S1, RGM1-S2 and J4 (your yes 28 Nov; plans 5ci, 5cj and 5bx, 22:16 IST,
+             before any run).  The judged case funds as live does today (LN-T11, ZR1: no same-morning credit for a
+             sale): when the core needs capital held in NIFTYBEES, NIFTYBEES is sold at that open and the buys it
+             would have funded wait one session in idle cash at 0, joining the core at the next open (A).  Same-open
+             funding, as first registered, is reported beside it.  Pass rules, sizes and J4's rules unchanged.  So no
+             verdict depends on SCT1; SCT1 can only improve it.  Also checked (your question on the two risks): S2
+             has room in neutral; the book is about 70% invested on average and GT2C held 12% NIFTYBEES in neutral
+             from idle capital alone under an 80% cap; what remains is a fair test (GT2C found NIFTY held in
+             neutral without timing cost 0.34 pt a year).  prereg check passes.
+28 Nov  RGM1R RGM1's pre-registrations (your "do RGM1 pre-registration"; desk, no run, no return read).  Family
+             regime added (config/research_families.json, protocol section 1: at most 3, N = 0; the family tests
+             pass).  Plan 5ci, RGM1-S1, the two-speed switch: core cut to 50% while NIFTY closes below its 50-close
+             mean with India VIX >= 25 for 3 closes (the gate's own settings), back after 3 closes above; on a
+             Zweig breadth thrust in risk_off (10-session EMA of advances share from < 0.40 to > 0.615 within 10
+             sessions), 25% NIFTYBEES from idle capital for 63 sessions or until the core re-enters.  Plan 5cj,
+             RGM1-S2: the NIFTY option put-call VOLUME ratio's 10-session mean at or above its trailing 252-session
+             90th percentile = fear; in neutral or risk_off, 25% NIFTYBEES from idle capital for 20
+             sessions.  Direction fixed before any data: contrarian, from Simon and Wiggins (2001, Journal of
+             Futures Markets 21(5)); volume, not open interest, because studies of put open interest point the
+             other way.  Costs as J4 (NIFTYBEES 5 bp a side; the exit leg 20 bp, GAP1's measured cost per rupee
+             traded); 25% x -45% = -11.25%, inside the 15% cycle cap.  prereg check passes.  Both depend on same-open
+             funding for live (SCT1), as J4 does.
+28 Nov  RGM1P Phase 0 for RGM1's January three (your go 28 Nov; desk, no trial, no candidate return read): S1 GO,
+             S2 GO with one condition, D GO once SCT1 passes.  Pass rule (your call): total excess Sharpe up,
+             bootstrap p <= 0.025; neutral and risk-off excess return each up on the same days, candidate against
+             base (return, not Sharpe: in a state with negative excess, Sharpe rises with added volatility
+             alone).  Family: a new one, regime, at most 3 configurations, overlays on the core's exposure (engine
+             config hash unchanged, core's PBO untouched); J4 keeps its own rule (J4A).  Spanning: n/a for all three
+             (overlays, protocol section 2).  S1, a two-speed switch (go defensive early on a crash signal: NIFTY
+             below a fast mean with short-term volatility jumping; come back on a breadth thrust instead of the
+             200-day legs): prior art R0 (gate tuning on the slow inputs, closed), R11 and CR1/CR1b (re-entry
+             rules, FAIL), J4 (pending); none tests a fast exit or a thrust (prior-art: breadth thrust, zweig,
+             realized variance, faster exit all 0).  Data: NIFTY 50 2006-11 external (K4; gaps known, plan 5d) and
+             the store from 2012; India VIX from 3 Mar 2008 (fallback before); breadth from the equity store,
+             delisted names kept.  Costs: equity cost model 4.  Risk: risk-off episodes are few (about 10-15 in
+             2008-25) and a thrust is rare, so thresholds come from published definitions, never fitted.  S2,
+             NIFTY's put-call ratio as a switch input: prior art GAM1 (option positioning forecast NIFTY
+             volatility, marginal), GAM1B and IVX1 (FAIL); no put-call ratio study.  Data: fo_store NIFTY options,
+             open interest on every session 2001-25, published after the close; weeklies from 2019 shift its level,
+             so monthly expiries or a trailing z-score.  Costs: equity cost model 4 (no options traded).  Condition:
+             the ratio's direction (contrarian or trend) fixed from a published source before any data, else
+             STOP.  D, idle cash in LIQUIDCASE sold at the same open as the buys: prior art LN-T29d (+1.3-1.6 pt,
+             Sharpe +0.10-0.13, cash assumed free in time), FND1 and FND2 (day-ahead versions, FAIL, never
+             re-tuned); same-open selling is a different policy, testable only if SCT1 shows the credit.  Data:
+             bond_store's Nifty 1D Rate, liquid-fund NAVs before it, 2008-25.  Costs: etf_costs and the bond cost
+             model (statutory, 3 bp, 0.27% expense).  Next: pre-register S1 and S2 in December (rules fixed with
+             tools.prereg new, before any run); D after SCT1.  Nothing run, no code, no file.
+28 Nov  UX1  Frontend design upgrade, light-first corporate (your ask; your answers: light-first, calmer colours,
+             the banner restyled as a flat bar, shared files only; centurion_core-fe c.core/ui-improvements; you
+             committed it 28 Nov 11:08, 70e22cf).  13 shared files, no page file: styles/globals.css (one slate
+             palette and brand blue, raised panels in dark mode, a flat sticky header bar, a light sidebar, tables
+             with a header band, row hover and fixed-width figures, calmer P&L and verdict colours, and in light
+             mode the -300 to -500 text shades the pages chose for dark backgrounds read one or two steps darker),
+             tailwind.config.js (theme-aware trade colours, sidebar colours, Inter), app/layout.tsx (Inter via
+             next/font, served with the app), app/providers.tsx (default theme light; a saved choice is kept),
+             header bar, user menu, sidebar (same links, order and behaviour), lib/constants.ts (verdict, sentiment
+             and health colours), tabs, button, input, select, textarea (same sizes and variants).  Checks: tsc
+             clean; next build passes, 38 pages; screenshots of a throwaway preview (light, dark, phone) and the
+             login page, then the preview deleted, with the AGENTS.md next dev wrote.  Not checked: the signed-in
+             pages themselves (they need your login).  Then, your yes: Next.js 16.4.3 -> 16.4.6 (7 moderate
+             advisories, 16.0.0-16.4.4; npm audit now 0; the lock moves only next and its @next packages), and
+             agentRules: false in next.config.js, so next dev no longer writes an AGENTS.md (checked); tsc and the
+             build pass again.  Then, your feedback (everything one colour, tabs to tiles to menus): light surface
+             layers, uncommitted (9 shared files): page pale slate, sidebar a blue-grey tint with the selected item
+             white in brand blue, header and panels white, metric tiles a light blue tint with a brand-blue top
+             edge, the tab strip a slate track with the selected tab white in brand blue, menus, selects, tooltips
+             and dialogs white with a firm border and deeper shadow and a light blue hover, table headers their own
+             tint and a light blue row hover; dark mode the same steps (you merged it to develop, #155).  tsc and the
+             build pass; preview screenshots checked in both themes, then deleted.  Then, your feedback (not lively)
+             and answers (navy shell with bright accents, hover lift on tiles and panels, moderate colour),
+             uncommitted (6 shared files): navy sidebar and header frame with a blue-to-cyan line under the header,
+             the selected sidebar item light cyan with a cyan bar, a brighter brand blue (white text above 5:1), the
+             selected tab solid blue, tiles with a blue-to-cyan top edge that lift 2px under the pointer, panels
+             deepen their shadow instead of moving, no motion for reduced-motion users; the NSE pill keeps its pale
+             shades on the navy band.  tsc and the build pass; screenshots checked, then deleted.
+28 Nov  LX1A Each live session's orders kept for good (your "check the fill fields", then "now" and "keep for good";
+             RA1 plumbing).  Found (read-only): a live fill row (paper_fills, live schema) keeps the order ID,
+             decision and fill dates, side, requested and filled quantity, the decision close, Kite's average price,
+             the slip against the open, the model's charges and Kite's reason; but the limit price sent and the plan
+             itself sat only in state live_orders, replaced every session, and Kite shows an order book for one day,
+             so LX1's order match, and limits a circuit or fallback had set, could not have been checked
+             later.  Built: kite_connect/trading/live_session.py keeps each session's record under state key
+             live_orders_log:<decision date> (every planned order: the limit sent, the executor's own status, Kite's
+             order ID, the error, any limit note), written with the intended orders before anything is sent and
+             replaced by the result after; dry runs write nothing; live_orders itself byte-identical (checked);
+             about 230 bytes an order; tools.export_books backs it up with the rest of the state.  Not kept: the fill
+             time (fixed at 09:15; Console's tradebook and the contract notes have it).  Guard:
+             tests/test_live_session.py, one test (drill: the log without the executor's status fails it).  Checks:
+             config hash 679cbd0ceaf7c895 unchanged; fast suite on the core install 1,262 passed, 106 skipped, none
+             failed.  Not checked: a dry run writes nothing by design, so the first real check is the canary's first
+             live session; Claude reads its live_orders_log the morning after.  Uncommitted.
 27 Nov  PL-14 Contract notes against the cost model, first fixtures (your notes 27 Nov: two contract notes, 11 and
              16 Nov, and the ledger; in the gitignored research_inbox).  Every rate matches within the note's
              rounding: STT 0.1% a side, stamp 0.015% on the buy, exchange about 0.003%, SEBI Rs 10 a crore, GST

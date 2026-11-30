@@ -1,8 +1,9 @@
 name: NIFTY option-chain snapshots
 # Tracker OX1, plan 5cg: a forward record of what NIFTY's options cost to trade (A1's real spread, decided on
 # 18 Jan 2027).  A read-only quote call with the day's stored Kite login (daily_login); no orders, no alerts.
-# GitHub delivers crons late, so the script skips outside 09:20-15:28 IST and on NSE holidays; four tries a day,
-# the last two near the close, where A1 fills.
+# GitHub delivers crons late or not at all (none of the four on 30 Nov 2026), so the Space's scheduler starts it on
+# time at the same four IST times (scheduler.py, OPTION_CHAIN_TIMES) and these crons are the backup.  The script skips
+# outside 09:20-15:28 IST and on NSE holidays; four tries a day, the last two near the close, where A1 fills.
 on:
   schedule:
     - cron: "30 5 * * 1-5"    # 11:00 IST
