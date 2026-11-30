@@ -316,8 +316,11 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
  >>> HOLD1 (30 Nov): your own holdings share the canary's Kite account (found reading SCT1's balance: about 170
      stocks and ETFs besides HDFCBANK and INFY, many in the engine's universe, e.g. SBIN, AXISBANK, BEL, HAL,
      BHEL).  live_session's rule: holding an engine stock personally as well is not supported (the broker cannot
-     tell whose shares are whose: sales and first-in-first-out tax lots mix).  Your call before go-live: a separate
-     Zerodha account for the canary, or a list of symbols the engine must never trade.
+     tell whose shares are whose: sales and first-in-first-out tax lots mix).  Your call 30 Nov: no separate
+     account; the Rs 3 lakh (D3) goes in as go-live nears.  DONE 30 Nov (HOLD1A, section 8, your ask): the live
+     book keeps your shares apart and sells only its own.  Your house rules: no stop GTTs of your own on the
+     book's stocks (one stop per stock; you have none); leave the Rs 3 lakh unspent; your own AMO buys share the
+     09:15 cash with the engine's; tax lots still mix (oldest-first per demat account).
  >>> D3 (27 Nov): fund the Kite account with Rs 3 lakh in cash before the canary's first live session (~late Dec).
  >>> RAG2 (17 Nov): for the RAG engine to answer with Claude, an API key from the Anthropic Console (console.anthropic.com,
      same email as claude.ai; a small prepaid credit; the key starts sk-ant-api).  Put it in centurion_core/.env and
@@ -1745,6 +1748,29 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+30 Nov  HOLD1A The live book keeps your own shares apart from its own (your ask: "sell only the shares it
+             bought"; uncommitted).  In place: the ledger's quantity per stock, the NE tag on every engine order,
+             each fill's order id and date (paper_fills) and each night's orders kept for good (LX1A).  Found in the
+             code, with your shares in the same stock: your sale was booked as the book's, a missed session could
+             adopt your shares, every night raised a quantity mismatch, and before a split's credit the sell cut
+             could reach yours.  Built (live_session): the ledger keeps "personal", your quantity of each stock,
+             set at each session's end and moved by the day's trades placed outside the engine (split_outside): a
+             stop GTT's sale is the book's; any other sale is yours up to your quantity, only the rest the book's;
+             a buy is yours.  Wherever the session read the broker's quantity it now reads it less yours
+             (book_view): the plan, the missed-session reconcile, the failed-sell check, the split credit and the
+             sell cut.  Until a split's or bonus's credit the larger of your two counts comes off, so the book never
+             counts yours as its own (cost: that stock's exit may finish a session later).  A --reconcile re-reads
+             yours next session; a re-run starts from the session's first figure (as LS2's stops).  Weighed: a
+             separate account (declined), a never-trade list (6 of the paper book's 18 stocks are yours today: it
+             would change the validated book).  Not solvable in code: one stop GTT per stock, oldest-first tax lots.
+             Checks: tests in test_live_session.py (lesson L-HOLD1).  Game day "faults" (May-Jul 2024, 52 sessions,
+             throwaway harness, deleted): without your shares identical to the committed code session by session
+             (76 orders, PASS); with 7 of your own in every stock, 91 trades of yours and the missed session, your
+             count in the ledger equals the broker's less the book's in every stock and the simulator's own count,
+             no reconcile alert.  It found two bugs, fixed (the split credit; a name clash mypy caught).  Fast
+             1,400 passed; core-only 1,266 passed, 106 skipped; ruff only the file's typing style; mypy 4 fewer.
+             RA1F: no config, engine or book number.  The dry runs before go-live never reach it (a fresh ledger
+             each night): the first live session records yours, the second is the first to use them.
 30 Nov  OX1S The option-chain snapshot started by the Space's scheduler (your "yes, build A"; uncommitted).  GitHub's
              crons started none of the recorder's four runs on its first day (only the 11:04 run, started by hand at
              your ask), which put the 0.37 rule's windows at risk (about 9-21 Dec and 5-17 Jan; 10 sessions needed).

@@ -65,10 +65,11 @@ def test_a_split_or_bonus_rebases_the_ledger_once_and_a_dividend_is_income(monke
                        "dividends": [(DAY, 8.0, "INFY|div|2026-11-13")]},
               "TCS": {"share_factor": 1.0, "share_keys": [], "inferred": [], "other": ["rights 1:10"], "dividends": []}}
     monkeypatch.setattr(book_events, "events_between", lambda data, symbols, after, upto: events)
-    led = _ledger(positions={"INFY": 10, "TCS": 3})
+    led = _ledger(positions={"INFY": 10, "TCS": 3}, personal={"INFY": 7, "TCS": 2})
     notes, income, rows = apply_ledger_events(led, None, DAY)
     assert income == 80.0 and led["positions"] == {"INFY": 20, "TCS": 3} and led["cash"] == 100_000.0
-    assert led["ca_pending"] == {"INFY": {"ex_date": DAY, "quantity": 20}}
+    assert led["personal"] == {"INFY": 14, "TCS": 2}                      # your shares split alike (HOLD1)
+    assert led["ca_pending"] == {"INFY": {"ex_date": DAY, "quantity": 20, "personal_before": 7}}
     assert notes == ["corporate action INFY: factor 0.5, 10 -> 20 shares",
                      "corporate action TCS with no share change (rights/demerger/price): rights 1:10"]
     assert [(r["symbol"], r["requested_qty"], r["quantity"], r["source"]) for r in rows] == [
@@ -83,9 +84,10 @@ def test_a_renamed_stock_moves_in_the_ledger_once_and_two_names_are_never_merged
     from kite_connect.trading.live_session import rekey_ledger
 
     led = {"positions": {"OLD": 10, "A": 5, "B": 5}, "entries": {"OLD": "2026-11-02"}, "stops": {"OLD": 90.0},
-           "stop_basis": {"OLD": ["2026-11-02", 100.0]}, "symbols": ["OLD", "A", "B"]}
+           "stop_basis": {"OLD": ["2026-11-02", 100.0]}, "symbols": ["OLD", "A", "B"], "personal": {"OLD": 3}}
     notes = rekey_ledger(led, {"OLD": "NEW", "A": "B", "GONE": "X", "B": "B"})
     assert led["positions"] == {"NEW": 10, "A": 5, "B": 5} and led["entries"] == {"NEW": "2026-11-02"}
+    assert led["personal"] == {"NEW": 3}                                  # yours move with it (HOLD1)
     assert led["stops"] == {"NEW": 90.0} and led["stop_basis"] == {"NEW": ["2026-11-02", 100.0]}
     assert led["symbols"] == ["OLD", "A", "B", "NEW"]                     # the old name stays in scope for its GTT
     assert len(notes) == 2 and notes[0].startswith("A is now B, but the ledger holds both: not merged")
@@ -152,6 +154,45 @@ def test_a_sale_the_engine_did_not_place_is_booked_with_what_it_filled():
     assert external_sells(None, {"INFY"}, DAY, DP) == []
 
 
+@pytest.mark.lesson("L-HOLD1", pattern="F1", date="2026-11-30", source="HOLD1",
+                    summary="The live book shares the owner's Kite account, and an outside sale of a stock both held "
+                            "was booked as the book's: the owner's shares are now tracked apart")
+def test_your_own_trades_are_kept_apart_from_the_books_by_order_and_quantity():
+    """HOLD1: your shares of a stock the book also holds.  The engine's tagged orders are not here; a stop GTT's
+    sale is the book's; any other sale is yours up to your quantity, only the rest the book's; a buy is yours.
+    With the GTT history unread every outside sale of a book stock is the book's, as before HOLD1."""
+    from kite_connect.trading.live_session import book_view, external_sells, split_outside
+
+    def order(oid, sym, side, qty, **over):
+        return {"order_id": oid, "tradingsymbol": sym, "transaction_type": side, "product": "CNC", "quantity": qty,
+                "filled_quantity": qty, "average_price": 100.0, "status": "COMPLETE", "tag": "", **over}
+
+    book = [order("1", "INFY", "SELL", 4),                               # within your 7: yours
+            order("2", "INFY", "SELL", 5),                               # 3 of yours left: 2 out of the book's
+            order("3", "TCS", "SELL", 6),                                # its stop GTT's order: the book's
+            order("4", "TCS", "BUY", 2),                                 # yours
+            order("5", "INFY", "SELL", 10, tag="NE261113SINFY"),         # the engine's own
+            order("6", "SBIN", "SELL", 3),                               # not a book stock: yours
+            order("7", "HFCL", "BUY", 5, product="MIS"),                 # intraday: never held
+            order("8", "INFY", "BUY", 1, status="REJECTED", filled_quantity=0)]
+    yours, share = split_outside(book, {"INFY", "TCS"}, {"INFY": 7, "SBIN": 5}, {"3"})
+    assert yours == {"TCS": 2, "SBIN": 2} and share == {"2": 2, "3": 6}
+    rows = external_sells(book, {"INFY", "TCS"}, DAY, DP, share)
+    assert [(r["order_id"], r["symbol"], r["quantity"]) for r in rows] == [("2", "INFY", 2), ("3", "TCS", 6)]
+    assert rows[0]["note"].endswith("; 3 of the 5 sold were yours")
+    assert rows[0]["costs_inr"] == round(_cost(200, "SELL"), 2)
+    assert split_outside(book, {"INFY", "TCS"}, {"INFY": 7}, None) == ({"INFY": 7, "TCS": 2}, {"1": 4, "2": 5, "3": 6})
+    assert len(external_sells(book, {"INFY", "TCS"}, DAY, DP)) == 3      # untracked: every outside sale whole
+    view = book_view({"INFY": {"quantity": 12, "avg_price": 90.0}, "TCS": {"quantity": 4}}, {"INFY": 2, "TCS": 9})
+    assert view == {"INFY": {"quantity": 10, "avg_price": 90.0}, "TCS": {"quantity": 0}}
+    # a 1:1 bonus, the book's 10 -> 20 and yours 2 -> 4: until the credit the book never counts yours as its own
+    bonus = {"INFY": {"quantity": 20, "personal_before": 2}}
+    assert book_view({"INFY": {"quantity": 12}}, {"INFY": 4}, bonus) == {"INFY": {"quantity": 8}}    # not credited
+    assert book_view({"INFY": {"quantity": 24}}, {"INFY": 4}, bonus) == {"INFY": {"quantity": 20}}   # credited
+    merge = {"INFY": {"quantity": 5, "personal_before": 4}}                     # a 2:1 consolidation: yours 4 -> 2
+    assert book_view({"INFY": {"quantity": 14}}, {"INFY": 2}, merge) == {"INFY": {"quantity": 10}}
+
+
 def test_a_missed_session_is_explained_from_the_pending_orders_and_the_stops():
     """LN-T6: Kite's order book lasts a day, so after a session nobody ran the broker's quantities are explained
     by the orders left pending and the stop GTTs that triggered; what is left is named, never guessed."""
@@ -195,7 +236,9 @@ def test_a_manual_reconcile_sets_the_quantity_and_books_the_difference():
     assert [(r["symbol"], r["side"], r["quantity"], r["fill_price"]) for r in rows] == [
         ("INFY", "SELL", 4, 1100.0), ("TCS", "BUY", 2, 3000.0)]
     assert out["cash"] == pytest.approx(1_000 + 4_400 - _cost(4_400, "SELL") - 6_000 - _cost(6_000, "BUY", symbol="TCS"))
-    assert out["entries"] == {"INFY": "2026-11-02", "TCS": DAY}
+    assert out["entries"] == {"INFY": "2026-11-02", "TCS": DAY} and "personal_check" not in out
+    tracked, _ = manual_reconcile({**led, "personal": {"INFY": 2}}, {"INFY": (6, 1100.0)}, DAY, DP)
+    assert tracked["personal_check"] == ["INFY"] and tracked["personal"] == {"INFY": 2}   # re-read next session
 
 
 # ── step 3: the book at the close ───────────────────────────────
@@ -270,6 +313,8 @@ def test_a_stop_sell_that_failed_is_named_while_the_broker_still_holds_the_stock
     by_hand = {**sell, "order_id": "9"}
     assert "placed outside the engine" in failed_stop_sells([], [by_hand], {"INFY"}, {"INFY": 4}, day)["INFY"]
     assert failed_stop_sells([], [{**by_hand, "tag": "NE261113SINFY"}], {"INFY"}, {"INFY": 4}, day) == {}
+    assert failed_stop_sells([], [by_hand], {"INFY"}, {"INFY": 4}, day, {"INFY": 4}) == {}     # within yours (HOLD1)
+    assert "outside the engine" in failed_stop_sells([], [by_hand], {"INFY"}, {"INFY": 4}, day, {"INFY": 3})["INFY"]
 
 
 @pytest.mark.lesson("L-LNT33", pattern="F2", date="2026-10-13", source="LN-T33",
