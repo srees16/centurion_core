@@ -191,6 +191,13 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  3. DECISIONS TAKEN (27 Sep)
 --------------------------------------------------------------------------------
+  U43  (10 Dec) The canary goes live on the deployed configuration, 679cbd0c, whatever the forward gate says
+       meanwhile (your "agree" to Claude's recommendation after the 9 Dec paper-books review).  No promotion is
+       run until the canary has been reviewed: LX1's audit, which needs at least 60 live sessions and 150
+       engine fills, so late March 2027 at the earliest.  Why: the candidate may clear the gate around 24 Dec,
+       next to the canary's first session, and a switch would mix two configurations in its first live record.
+       The trial books keep paper trading and the Saturday email keeps showing their checks; a trial that
+       clears waits, its review in hand.                                                    -> V3, D3
   U42  (24 Nov) Rule D and the drawdown rule are binding (your go on Claude's recommendation): no override in a
        drawdown.  The one exception is a trigger caused by a verified data or plumbing fault (bad prices, a
        failed run), recorded with a dated reason.  After a step-down to paper the book goes back to live only on
@@ -296,14 +303,28 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  >>> MON 30 NOV - YOUR ACTIONS (a trading day; SCT1 day 1).  DONE: 09:00 Kite login; LIQUIDCASE bought (18 at
      117.17); first option-chain snapshot 11:04 (OX1, run started by hand at your ask: 295 contracts, all but 2
-     two-sided, 0.06 MB).  GitHub started none of the other three: fix OX1S built (section 8), merge it to main
-     before 9 Dec, when the 0.37 rule's first window opens.  Left: Wednesday 2 Dec, once LIQUIDCASE shows without
-     T1: Claude re-reads your cash, then SCT1's AMO pair that evening, read at Thursday's open.
+     two-sided, 0.06 MB).  GitHub started none of the other three: fix OX1S (section 8) merged; checked 1 Dec:
+     the Space started all four on the minute, each stored (307-310 contracts).  HOLD1A merged.  Left: Wednesday
+     2 Dec, once LIQUIDCASE shows without T1: Claude re-reads your cash, then SCT1's AMO pair that evening, read
+     at Thursday's open.  DONE 3 Dec: SCT1 FAIL, D stops (its entry below).
  >>> DONE 27 Nov: PL-14's contract notes received (11 and 16 Nov, and the ledger); compared (section 8).
  >>> SCT1 (28 Nov): same-day sale credit test for RGM1's D (your idea; you place every order, Claude reads Kite
-     read-only).  STEP 1 DONE 30 Nov 09:21:55: BUY 18 LIQUIDCASE CNC LIMIT 117.20 COMPLETE at 117.17 (order
+     read-only): FAIL, D STOPS (3 Dec).  STEP 4 DONE 3 Dec 09:23 (Claude, read-only): the BUY was REJECTED at
+     08:58:18, before the open, "Insufficient funds. Margin required: 1362.60. Margin available: 172.50"; the
+     SELL filled at the 09:15 open, 18 at 117.21, and its Rs 2,109.78 came to the cash only then (Rs 2,282.28
+     free now).  Zerodha checks an equity buy AMO's funds before the open, ahead of the sale, so a sale never
+     funds a buy at the same open (support's "checked at 09:15", 12 Oct, does not hold).  The live book already
+     plans that way (LIVE_SELL_PROCEEDS_CREDIT 0.0, since 14 Oct): go-live unchanged.  S1, S2 and J4 never
+     depended on it (RGMF).  Done with LIQUIDCASE and RELIANCE: nothing held, nothing open.  STEP 1 DONE 30 Nov 09:21:55: BUY 18 LIQUIDCASE CNC LIMIT 117.20 COMPLETE at 117.17 (order
      261130150132408, you placed it; Claude's one-time attempt at your request was refused by Kite, the Mac is not
-     the registered static IP, no order made); free cash Rs 172.54.  Was: 1. Buy LIQUIDCASE (CNC, LIMIT) with nearly
+     the registered static IP, no order made); free cash Rs 172.54.  STEP 2 DONE 2 Dec 22:10 (Claude, read-only):
+     18 LIQUIDCASE settled, no T1; free cash Rs 172.50; closes LIQUIDCASE 117.21, RELIANCE 1,349.10.  Tonight's
+     AMO pair: SELL 18 LIQUIDCASE CNC LIMIT 116.62, then BUY 1 RELIANCE CNC LIMIT 1,362.60 (needs the sale's
+     credit: Rs 1,362.60 against Rs 172.50 free; the sale about Rs 2,100).  STEP 3 DONE 2 Dec (you placed them,
+     Claude read them 22:14): SELL 261202151369826 at 22:12:58, BUY 261202151369864 at 22:13:34, both AMO
+     REQ RECEIVED: Kite accepted the BUY at placement with Rs 172.50 free (no funds check then).  Step 4: Thu
+     after 09:15, Claude reads both.  Was: 1. Buy LIQUIDCASE (CNC, LIMIT)
+     with nearly
      all your free cash, leaving under Rs 500; Claude gives the exact quantity after reading your balance
      (LIQUIDCASE closed Rs 117.16 on 27 Nov).  Wait until it shows in holdings without the T1 tag (bought Monday:
      Wednesday morning).  2. Claude reads your free cash again.  3. That evening after 16:00: AMO SELL all the
@@ -807,7 +828,9 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
                   AMO at the same open, and when is an ETF AMO sent?
                 - Q6 (CAS1, added 27 Oct): from 8 Feb 2027, does an unfilled
                   DAY limit AMO carry into the 15:30-15:40 closing auction,
-                  and can an AMO be placed with IOC validity?
+                  and can an AMO be placed with IOC validity?  (CAS2, 6 Dec:
+                  Zerodha's July explainer says open orders have carried in
+                  since 3 Aug; ask whether that holds from 7 Dec.)
                 The answers set both LN-T11's buffer and LN-T29's timing.
              3. SUPERSEDED 20 Oct by the SELL TEST block at the top of
                 section 4 (tests Fri 23 and Mon 26 Oct, from step 1).
@@ -1060,6 +1083,8 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
                  whatever the account holds (LN-T35), so a shortfall
                  shows only then (an alert; it buys less).
         Day one: cash start (D3A, 27 Nov).  LX1's pass rule fixed 27 Nov (plan 5at); checks built after 19 Dec.
+        Configuration: the deployed 679cbd0c, held until LX1's review (U43, 10 Dec).  Readiness 9 Dec (read
+        only): G4 PASS 56 of 60; dry runs 30 of 30 clean; sell path verified 16 Nov.
         Until then: G4 verdicts from session 30 (~late Oct) in every daily
         email; "diagnose G4" if FAIL.  Daily Kite login (U23) - a missed
         login is a missed session, which is tracking error.
@@ -1082,7 +1107,12 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
                  the gate confirms it on paper before it goes live.  The
                  Saturday books email (V4) shows each trial's three checks
                  weekly and carries the promotion review once one clears;
-                 promotion itself stays your hand-run command.
+                 promotion itself stays your hand-run command.  HELD (U43,
+                 10 Dec): no promotion before LX1 has reviewed the canary
+                 (60 live sessions and 150 fills at least, ~late March
+                 2027); a trial that clears earlier waits.  9 Dec: candidate
+                 -2.4 pts and e4 -2.7 pts behind deployed (t -0.9, -1.5),
+                 2 of 3 checks each, sessions pending.
 #4  [ ] P1  RF1  Annual roll-forward: new data counts in validation (your
                  decision 11 Oct).  January 2027, right after V3's decision,
                  so no promotion is judged on a moving baseline; then every
@@ -1188,9 +1218,16 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              walk-forward, judged against J4's base (the book J1 and MV1 leave).  Pass: excess Sharpe and alpha up,
              bootstrap p <= 0.025; neutral and risk-off excess return each up on the same days; overlay cycle loss
              <= 15%; MIT1 rotation p <= 0.05.  Run in January after J1 and MV1, beside J4 (by 5 Feb); if more than
-             one of J4, S1 and S2 passes, only the largest gain is built.  D (the same-open liquid sweep) is
-             pre-registered only after SCT1.  Paper books only for candidates that pass.  Deployed and paper books
-             untouched; go-live plan unchanged.
+             one of J4, S1 and S2 passes, only the largest gain is built.  D (the same-open liquid sweep): STOPPED
+             3 Dec, SCT1 failed (no same-open sale credit), never registered, no trial.  S1's verdict also decides
+             whether a guarded-leverage trial follows (GTR10, your call 3 Dec).  S3, the family's third and last
+             slot (your yes 3 Dec, ONL1): O'Neil's market direction, distribution days and follow-through days on
+             market-wide turnover (the index store has no volume; the equity panel's value_inr has it from 2006);
+             Phase 0 and its pre-registration before any run, the book's own parameters, one configuration, judged
+             like S1 and S2; its plan section says how it joins the largest-gain choice.  Paper books only for
+             candidates that pass.  Deployed and paper books untouched; go-live plan unchanged.
+             S3 PRE-REGISTERED 3 Dec 21:14 IST (plan 5cl, RGM1R3): 4 distribution days in 25 sessions cut the
+             core to 50%; a follow-through day of +1.5% re-enters 25% NIFTYBEES.  The family is full (3 of 3).
                                                                           Prompt: do RGM1 (January, after J1 and MV1)
 [ ] P2  FUND1 Point-in-time fundamentals for quality and value streams (GTS1, your yes 28 Nov).  Need: values as
              first reported with their filing dates, 2008-25 (your rule: 2008 in every store), delisted companies
@@ -1203,7 +1240,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              pre-registered quality signal through Phase 0's spanning screen on 2012-25 (free data); 3. only if it
              passes, quotes and a trial from CMIE and Capitaline (and ACE) for 2008-11, checked against GT1's NSE
              filings; 4. buy with your approval.  Earlier advice stands: cheap APIs restate history and are unfit
-             for backtests (Infra review, NS1-9).
+             for backtests (Infra review, NS1-9).  Added 3 Dec (your yes, ONL1): NSE's quarterly shareholding
+             patterns (institutional, fund and promoter holdings as filed, with filing dates), for O'Neil's I,
+             rising sponsorship; fetched with step 1 if NSE serves them to an automated client, no workaround if it
+             refuses (as bulk deals).
                                                                                               Prompt: do FUND1 step 1
 [ ] P2  TA2  Supertrend as a stock sleeve (TA1's GO).  PRE-REGISTERED 28 Nov 23:31 IST (plan 5ck), before any
              further read; family supertrend_sleeve (your call: its own, registry data/nse_engine/runs_supertrend,
@@ -1224,7 +1264,13 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              (bonds and MCX show identical gates); judge each book's whole NAV (bond_ledger, mcx_ledger,
              options_overlay_ledger, futures_ledger) against the same-period backtest of the whole book.  Unjudged so
              far (21 Oct-26 Nov): MCX sleeve -8.7%, gilt sleeve +1.8%, futures NAV +16.9% from 3-8 legs (largest 25%
-             of NAV), A1 no spread opened in 20 sessions.
+             of NAV), A1 no spread opened in 20 sessions.  Also (your yes 10 Dec): the forward gate's third check
+             for these four books.  It reads "2017-25 Sharpe PENDING: no recorded same-window run" (the register has
+             no bt_sharpe for them), so as built they can never clear; record a same-window backtest of each whole
+             book.  Read 9 Dec: MCX sleeve -7.7% (Rs 8.75 L -> 8.07 L, data to 8 Dec) while the stock part rose
+             10.5%; gilt sleeve +1.8%; futures +Rs 65.9 L, of it +Rs 52.9 L from the legs at 1.81x, whole-NAV max
+             drawdown 8.2% against the 5.8% G4 shows; A1 no spread in 32 sessions (26 Oct: no net credit; 8 Nov: no
+             eligible strike), so the a1 book's +12.4% is the core's.
                                                                                                       Prompt: do SLG1
 [ ] P2  BM1  After PF1 (Sat 19 Dec), your yes 27 Nov: every book's report (the daily and Saturday emails, the
              scorecard) shows NIFTY 500 beside NIFTY 50 over the book's own window, so a style lag is not read as
@@ -1250,6 +1296,14 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              NIFTY 50.  Why: SZ1 found the books move with small caps (R2 0.74) and hardly with NIFTY 50 (0.08), so
              "alpha against NIFTY 50" mixes segment luck with skill.  A report change: waits for the PRV1 review.
                                                               Prompt: do SZ2
+[ ] P2  EM4  After PF1 (Sat 19 Dec), your yes 10 Dec: the nightly email's expected move in rupees for each book from
+             the book's own realised volatility, not NIFTY's VIX move times its paper beta (EM1,
+             books.expected_move_line).  Why: the books hardly move with NIFTY 50 (daily correlation 0.27 down to
+             -0.12 over 31-56 sessions to 9 Dec; SZ1's R2 0.08), so the line understates a month's one-SD move 4 to
+             26 times.  9 Dec, shown vs own: deployed Rs 0.46 L vs 1.94 L, futures 4.24 L vs 27.3 L, bonds 0.05 L vs
+             1.29 L.  The NIFTY line stays.  Decide at build: the window (whole paper record or last 60 sessions) and
+             what stands in before 20 sessions.  Test in tests/test_metrics.py.  A report change: waits for PRV1.
+                                                              Prompt: do EM4
 [ ] P2  SPN1 After PF1 (Sat 19 Dec), your decision 23 Nov (HSR2): prereg check requires Phase 0's "Spanning" line for
              plan sections pre-registered after the review.  Add "Spanning (new stock signals only):" to
              tools/prereg.PHASE0_FIELDS with its own start date (older sections keep passing), and a test.
@@ -1258,7 +1312,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              0.45 on 2008-25).  Remove config/nse_engine_futures.json from the nightly books (its Neon schema and
              records stay); check the futures leg's catch-up, heartbeat and 20:30 retry paths with no levered book;
              drop golden_gates.CAP_EXCEPTIONS["futures"]; rebuild config/golden_gates.json.  The futures overlay code
-             stays (F&O code is kept).                     Prompt: do GTR10
+             stays (F&O code is kept).  KEPT, your call 3 Dec: leverage with a downside guard waits for RGM1-S1
+             (January); only if S1 raises Sharpe on the core, one pre-registered guarded-leverage trial (the closed
+             leverage family reopens, counted; leverage costs ~4.4% of NAV a year, L7).
+                                                           Prompt: do GTR10
 [ ] P1  PRV1 Sat 19 Dec: the guard review (your call 16 Nov, PF1).  For each guard and report block: did it fire, did
              anyone act, what would its failure cost.  Keep the rare and costly ones even when silent (order path,
              kill switch, Rule D, funding gate, the drills of PF1); merge or retire the silent, cheap and unread.
@@ -1748,6 +1805,108 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+6 Dec   CAS2 SEBI's closing-auction changes from Mon 7 Dec, Zerodha's post of 2 Dec (your ask: "update centurion
+             if applicable"; read with its 10 Jul explainer; no NSE circular cited, primary text still unread).
+             No code change: CAS1 (27 Oct) already covers it.  Confirmed: every stock trades to 15:30; the auction
+             runs 15:31 to a random close at 15:38-15:40 and still sets the close of eligible stocks only (F&O on
+             both NSE and BSE; our ETFs close on the 15:00-15:30 VWAP as before); index F&O to 15:45, expiring ones
+             stop at 15:30; expiry settlement on the 15:00-15:30 VWAP; MIS square-off 15:25 (equity), 15:26 (F&O),
+             moot while intraday_refusal is on.  Checked in code: options settle on the expiring future's final
+             settlement from the F&O bhavcopy (structures.py, backtest.py), right under every rule; the index-close
+             fallback differs from settlement from 7 Dec but runs only if that figure is missing; the store accepts
+             an auction close outside [low, high]; no job runs 15:30-15:45 IST (option-chain crons 15:00 and 15:15;
+             the engine at 19:00 on the bhavcopy); calendar and API say the cash market closes 15:30, still true.
+             Corrections to CAS1: (1) settlement used the auction prices 3 Aug-6 Dec, not "the VWAP as before";
+             the code reads the exchange's figure, so nothing changes; (2) Zerodha's July explainer says open
+             continuous-market orders, other than SL, within +/-3% of the reference, have carried into the auction
+             since 3 Aug, not from 8 Feb 2027; the 2 Dec post is silent on 7 Dec onward.  For us: an entry DAY
+             limit of an F&O stock left unfilled may fill at the auction close (never above its limit), a leg the
+             fill audit lacks; Q6 stays with Zerodha, re-checked on the canary's first fills.  GTT: Zerodha (4 Aug
+             reply) says GTTs and alerts on F&O stocks stop triggering when continuous trading ends (15:15 until
+             now, 15:30 from 7 Dec), so a stop never fires on the auction print; the backtest's stop rule (the
+             day's low, the auction close ignored, a breach handled at the next open) matches that.
+3 Dec   RGM1R3 RGM1-S3's pre-registration (your calls: both halves, 1.5%, 4; desk, no run, no return read).  Plan
+             5cl, stamped 3 Dec 21:14 IST, before any signal is computed: distribution day, NIFTY 50 down more than
+             0.2% on market turnover above the previous full session's; 4 or more in 25 full sessions and, outside
+             risk_off, the core is cut to 50%, back when the count drops below 4 or on a follow-through day (which
+             clears the count); a rally attempt starts with the first up close after a 25-session closing low and
+             fails on a close below it; a follow-through day is day 4-7, +1.5% or more on turnover above the
+             previous session's; on one in risk_off or neutral, 25% NIFTYBEES from idle capital, out on a failed
+             rally, after 63 sessions or when the drawdown rule leaves normal.  Short sessions (under 35% of the
+             50-session median turnover) dropped from the series.  Funding as live (SCT1 failed: no same-morning
+             credit).  Pass rules, costs and window as S1 and S2; the largest-gain choice now spans J4, S1, S2 and
+             S3.  Family regime 3 of 3, N stays 0 until January's runs (config/research_families.json status
+             updated); prereg check passes.
+3 Dec   RGM1P3 Phase 0 for RGM1-S3, O'Neil's market direction (your "do RGM1-S3 Phase 0"; desk, no trial, no signal
+             computed, no return read): GO, three rule choices left for you.  Prior art: none on volume-confirmed
+             timing (prior-art distribution, follow-through, market timing: only ONL1); the entry half overlaps R11
+             (crash re-entry, FAIL: it bought the Apr-May and Aug-Sep 2008 bear rallies), CR1 and CR1b (FAIL), J4
+             and S1's thrust (pending); the exit half overlaps S1's fast exit.  Evidence outside the book: nothing
+             peer-reviewed found (web search 3 Dec: rule pages and indicator scripts, one 2008 practitioner study
+             of 64 US follow-through days at 1-5 day horizons); the book's own is its charts, 1974-2003.  Source
+             (pp. 209-11, 220-21): a distribution day is the index down more than 0.2% on market volume above the
+             prior day's (stalling days are judgment, left out (A)); "after four or five days of definite
+             distribution over any span of four or five weeks, the general market will almost always turn down";
+             a rally attempt starts with the first up close after a decline; a follow-through day comes on day 4
+             to 7 (day 3 rarely, left out (A)), a "booming" gain, "not barely up 1 1/2%" (1998's was +2.1%; he once
+             used 1%), on volume above the prior day's and in most cases above average; a rally that undercuts
+             its low has failed.  Data: NIFTY 50 closes, Yahoo ^NSEI from 17 Sep 2007 (equal to NSE's to 0.01),
+             NSE's files from Feb 2012, a Sensex proxy only before the window, 11 sessions carried forward; market
+             volume (A) is the equity store's EQ and BE turnover, 4,957 of 4,957 sessions 2006-25, none missing
+             or zero, as printed, delisted names kept, from NSE's own files by script.  Found: 31 short sessions
+             (20 Muhurat evenings, 9 Saturday specials, the 18 May 2009 circuit day, the 10 Jul 2017 outage) trade
+             1-28% of a normal day; after each, any session looks like "higher volume".  Fixed now, from turnover
+             alone: a session under 35% of its trailing 50-session median turnover is short (ordinary sessions
+             start at 47%), never a signal day, and the next compares with the last full session.  Costs: equity
+             cost model 4 for the core cut; NIFTYBEES 5 bp a side, the exit leg 20 bp (J4).  Spanning: n/a (an
+             overlay).  Budget: regime family, its third and last configuration.  Shape, like S1 so the three
+             compare: exit, core cut to 50% while the count is at or above the bar, back on a follow-through day
+             or when the count drops below; entry, in neutral or risk_off, 25% NIFTYBEES from idle capital on a
+             follow-through day, out on a rally failure (a close below the attempt's low), the gate re-opening or
+             63 sessions; 25% x -45% = -11.25%, inside the 15% cycle cap.  Biggest weakness: the book's excess
+             comes only in risk-on (1.02), so every false exit cuts it, and 2008's bear rallies broke R11.  Your
+             calls before the pre-registration: (1) both halves or the entry half only; (2) the follow-through
+             bar, 1.5% or 1%; (3) the count, 4 or 5 distribution days in 25 sessions.  Nothing run, no code, no file.
+             Your calls 3 Dec: both halves, 1.5%, 4 (pre-registered as plan 5cl, RGM1R3).
+3 Dec   ONL1 O'Neil, "How to Make Money in Stocks" (4th ed., McGraw-Hill 2009; research_inbox, read in full; your brief;
+             uncommitted).  No trial run and none counted; no engine, config or live-path change (RA1), no check,
+             report or email (PF1).  Audit, CAN SLIM against the engine: L is the core's 12-1 momentum rank, top 20
+             of 300 (signals.py:334); M is the regime gate, 200-day trend, breadth and VIX, with no volume
+             (regime.py:93); N and S were SEPA-lite's (O9, sepa.py); C, A, deceleration, a 10% loss cap, breakeven
+             at +20% and no averaging down are MV1's (January); sector momentum failed (S151A); his price floor is
+             the universe's liquidity rule.  Stops: 6 x ATR(20) trailing from the highest close (portfolio.py:66)
+             against his 7-8% from cost; live stops are stop-limit GTTs (live_rules.py:41), he prefers market
+             orders.  The deployed book's round trips (the 2007-25 run, 2,441 core): hit 43.5%, average win +12.9%,
+             average loss -6.8% (median -5.3%; his 5-6%), but 31% of losers past -8%, 5.1% of trips past -15%,
+             worst -44%; win/loss 1.88 against his 3:1; the top 10% of trips carry 192% of the summed trip returns,
+             so his 20-25% profit-taking would cut the tail the book lives on.  Found: the book does average down,
+             272 rebalance top-ups below average cost (Rs 1.0 crore over 19 years, median -2.5%); RQ1's line (plan
+             5az, "averaging down is absent") is wrong; MV1's no-top-up rule tests it.  Evidence: the Model Book
+             (pp. 6-8) is P(trait | winner), picked on the outcome; NSMI (pp. 415-17) is a paper record, weekly
+             equal weights, no dividends or costs.  Built: nse_engine/validation/trait_lift.py, the inverse check:
+             P(winner | trait) against the base rate, the lift, a moving-block bootstrap over sample dates.
+             Replication, tolerance 87 +/- 5 set before the run: "winners averaged RS 87" (p. 344) does not
+             replicate on NSE.  2008-25, the deployed universe, winners the top 5% by 12-month peak gain, monthly
+             samples: mean RS 57.7 (median 62), 35% at 80 or more; 55-59 in all 18 cells (horizon 126 or 252, top
+             1/5/10%, RS 80/87/90).  Read the other way, RS >= 87 pays: P(winner | RS >= 87) 9.7% against 5.0%,
+             lift 1.93 (90% 1.71-2.19); 2008-12 1.51, 2013-19 1.88, 2020-25 2.40; lower bound 1.37 or more in
+             every cell, z 4.0 or more, so it survives Bonferroni over the 18.  RS <= 13: 0.96 (0.78-1.11) at a
+             year, 1.2-1.4 at six months (big gainers come from the bottom too).  His RS >= 80 filter would skip
+             two thirds of the winners; the core's momentum rank already carries the trait.  Replicated (2%):
+             loss recovery, two 20% gains = 44%, margin, spreads, PMD +6.5% a trade; his 35-year sums are rounded
+             ($1.33m and $3.09m exact).  Flags: pp. 167-8 "multiply 40 by 130%" gives 52, his 92 is 40 x 2.3; NSMI's
+             text says 41-fold and 307 to 1, its chart gives 39.3 and 270 (different end dates).  Skipped: shorts
+             (U28); margin (GTR10); 4-7 stocks (Sharpe-first, bounded tails); option buying (A1's spreads); IBD
+             ratings, 197 groups, Nasdaq rules (US data); I, sponsorship (no quarterly shareholding feed yet);
+             climax-top and 20-25% profit-taking sells (the tail above); year-end, political and fund chapters.
+             New, for your call: M as distribution and follow-through days on market-wide volume (the index store
+             has none; the equity panel's value_inr has it from 2006), as RGM1's free slot in January; I from NSE
+             shareholding patterns, under FUND1.  Tests (5, test_metrics.py): a known table, a planted edge and a
+             calibrated null (90% interval covers 1 in 0.8-0.98 of 60 nulls; Bayes on every table), every
+             refusal, known prices, the holdout; 10 deliberate breaks each fail one.  Checks: fast 1,405 passed;
+             core-only 1,271 passed and 107 skipped; mypy clean; ruff nothing beyond the typing style.  Your calls
+             3 Dec: 1 yes, M is RGM1's S3 for January (Phase 0 and pre-registration first); 2 yes, I's shareholding
+             patterns join FUND1.
 30 Nov  HOLD1A The live book keeps your own shares apart from its own (your ask: "sell only the shares it
              bought"; uncommitted).  In place: the ledger's quantity per stock, the NE tag on every engine order,
              each fill's order id and date (paper_fills) and each night's orders kept for good (LX1A).  Found in the
