@@ -989,3 +989,100 @@ def test_a_draw_limited_to_the_books_own_stocks_reproduces_the_book_and_never_dr
     pr["S00"] = 0.05                                                # a sleeve that gains 5% a day, never redrawn
     pw.loc[:, "S00"] = 0.0
     assert edge == selection_test(pw, pr, pe, fixed=["S00"], draws=200, seed=1)["p"] == 1 / 201
+
+
+# --- Traits of winners read both ways (O'Neil, How to Make Money in Stocks, pp. 6-8, 344; tracker ONL1)
+
+def _lift_panels(n_dates=120, n_cols=200, p_trait=0.2, p_win=0.05, factor=1.0, seed=0):
+    """Trait and winner panels; a trait row is a winner with probability ``factor`` times the others'."""
+    rng = np.random.default_rng(seed)
+    idx = pd.bdate_range("2010-01-01", periods=n_dates)
+    cols = [f"S{i:03d}" for i in range(n_cols)]
+    t = rng.random((n_dates, n_cols)) < p_trait
+    base = p_win / (p_trait * factor + 1 - p_trait)
+    w = rng.random((n_dates, n_cols)) < np.where(t, base * factor, base)
+    frame = lambda a: pd.DataFrame(a.astype("float64"), index=idx, columns=cols)
+    return frame(t), frame(w)
+
+
+def test_trait_lift_counts_a_known_table_both_ways():
+    from nse_engine.validation.trait_lift import trait_lift
+
+    idx = pd.bdate_range("2020-01-01", periods=4)
+    t = pd.DataFrame([[1, 1, 0, 0, 0], [1, 0, 0, 0, np.nan]] * 2, index=idx, columns=list("ABCDE"), dtype="float64")
+    w = pd.DataFrame([[1, 0, 1, 0, 0], [1, 0, 0, 0, 1]] * 2, index=idx, columns=list("ABCDE"), dtype="float64")
+    out = trait_lift(t, w, block=1, draws=100)
+    # 18 known rows: trait 6, winners 6, both 4 (E's unknown trait drops its winner twice)
+    assert (out["rows"], out["rows_unknown"]) == (18, 2)
+    assert out["p_trait_given_winner"] == pytest.approx(4 / 6) and out["p_winner_given_trait"] == pytest.approx(4 / 6)
+    assert out["p_winner"] == pytest.approx(6 / 18) and out["p_winner_given_not_trait"] == pytest.approx(2 / 12)
+    assert out["lift"] == pytest.approx((4 / 6) / (6 / 18)) == pytest.approx(out["p_trait_given_winner"] / out["p_trait"])
+
+
+def test_trait_lift_finds_a_planted_edge_and_covers_one_under_the_null():
+    from nse_engine.validation.trait_lift import trait_lift
+
+    out = trait_lift(*_lift_panels(factor=3.0), block=6, draws=300, seed=1)
+    assert out["lift"] == pytest.approx(2.5, rel=0.15) and out["lift_interval"][0] > 1.5
+    assert out["p_trait_given_winner"] > out["p_trait"]                   # common among winners, and predictive
+    covered = []
+    for s in range(60):
+        o = trait_lift(*_lift_panels(n_dates=60, factor=1.0, seed=100 + s), block=4, draws=200, seed=s)
+        assert o["lift"] == pytest.approx(o["p_trait_given_winner"] / o["p_trait"])     # Bayes, every table
+        covered.append(o["lift_interval"][0] <= 1.0 <= o["lift_interval"][1])
+    assert 0.8 <= np.mean(covered) <= 0.98                                # a 90% interval, calibrated
+
+
+def test_trait_lift_refuses_tables_it_cannot_read():
+    from nse_engine.validation.trait_lift import trait_lift
+
+    t, w = _lift_panels(n_dates=40)
+    with pytest.raises(ValueError, match="same dates"):
+        trait_lift(t.iloc[1:], w, block=2)
+    bad = t.copy()
+    bad.iloc[0, 0] = 2.0
+    with pytest.raises(ValueError, match="not 1, 0 or missing"):
+        trait_lift(bad, w, block=2)
+    with pytest.raises(ValueError, match="no contrast"):
+        trait_lift(t * 0.0, w, block=2)
+    with pytest.raises(ValueError, match="two blocks"):
+        trait_lift(t, w, block=21)
+    with pytest.raises(ValueError, match="at least 100"):
+        trait_lift(t, w, block=2, draws=99)
+    rare = t * 0.0
+    rare.iloc[0, :3] = 1.0                                                # the trait on one date only
+    out = trait_lift(rare, w, block=2, draws=200)
+    assert out["lift_interval"] is None and out["undefined_draws"] > 0.01    # most draws miss it: refused
+
+
+def test_forward_peak_gain_winners_and_rs_rating_on_known_prices():
+    from nse_engine.validation.trait_lift import forward_max_gain, rs_rating, winners
+
+    idx = pd.bdate_range("2020-01-01", periods=6)
+    close = pd.DataFrame({"A": [10, 12, 11, 15, 9, 9], "B": [10, 9, 8, np.nan, np.nan, np.nan],
+                          "C": [10, 10, 10, 10, 10, 10]}, index=idx, dtype="float64")
+    g = forward_max_gain(close, 2)
+    assert g["A"].tolist()[:4] == pytest.approx([0.2, 15 / 12 - 1, 15 / 11 - 1, -0.4]) and g.iloc[-2:].isna().all().all()
+    assert g["B"].iloc[1] == pytest.approx(8 / 9 - 1) and np.isnan(g["B"].iloc[2])        # delisted: no later close
+    elig = pd.DataFrame(True, index=idx, columns=close.columns)
+    elig.loc[idx[0], "C"] = False
+    win = winners(close, elig, 2, top=0.4)
+    assert win.iloc[0].tolist()[:2] == [1.0, 0.0] and np.isnan(win.iloc[0]["C"])          # top 40% of two names
+    elig.loc[idx[4], "C"] = False
+    rs = rs_rating(close, elig, lookback=3)
+    assert rs.iloc[4]["A"] == 99.0 and np.isnan(rs.iloc[4]["C"])                         # C off the universe
+    assert rs.iloc[3].tolist()[::2] == [99.0, 50.0] and rs.iloc[:3].isna().all().all()   # A +50% over C flat
+    assert np.isnan(rs.iloc[3]["B"])                                                      # no close that day
+    with pytest.raises(ValueError, match="non-positive"):
+        forward_max_gain(close.replace(9.0, 0.0), 2)
+    with pytest.raises(ValueError, match="boolean"):
+        winners(close, elig.astype("float64"), 2, top=0.4)
+
+
+def test_the_rs_study_never_reads_the_sealed_holdout():
+    from nse_engine.validation.trait_lift import rs_study
+
+    idx = pd.bdate_range("2025-06-02", "2026-01-30")
+    close = pd.DataFrame(100.0, index=idx, columns=["A", "B"])
+    with pytest.raises(ValueError, match="sealed holdout"):
+        rs_study(close, close > 0, "2025-06-02", "2025-12-31")

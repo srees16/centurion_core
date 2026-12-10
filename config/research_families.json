@@ -103,8 +103,8 @@
       "protocol_row": "Regime",
       "n": 0,
       "max_configurations": 3,
-      "status": "RGM1: S1 and S2 pre-registered 28 Nov; D after SCT1; trials from January (arithmetic on the recorded walk-forward, on the Mac)",
-      "as_of": "2026-11-28"
+      "status": "RGM1: S1 and S2 pre-registered 28 Nov, S3 3 Dec (plan 5cl); D stopped 3 Dec (SCT1 failed); trials from January (arithmetic on the recorded walk-forward, on the Mac)",
+      "as_of": "2026-12-03"
     },
     "supertrend_sleeve": {
       "registry": "data/nse_engine/runs_supertrend",
