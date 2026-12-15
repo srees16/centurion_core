@@ -1296,14 +1296,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Strategy scorecard (SC1) for a book's latest recorded run")
     ap.add_argument("--book", default="all", choices=["all", *BOOKS])
     ap.add_argument("--run", help="a recorded run id (default: the book's latest on the current cost model)")
-    ap.add_argument("--paper-schema", help="the paper book's Neon schema (default public)")
+    ap.add_argument("--paper-schema", help="the paper book's Neon schema (default the book's own: the deployed "
+                                           "book's is public, a trial's is its name)")
     ap.add_argument("--md-dir", default="docs/scorecards")
     ap.add_argument("--json-dir", default="data/nse_engine/scorecard")
     args = ap.parse_args(argv)
+    if args.book == "all" and args.paper_schema:
+        ap.error("--paper-schema names one book's record: give it with one --book (with all, each book reads its own)")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     shared: Dict[str, Any] = {}
     for book in (list(BOOKS) if args.book == "all" else [args.book]):
-        report = build(book, run_id=args.run if args.book != "all" else None, paper_schema=args.paper_schema, shared=shared)
+        schema = args.paper_schema or (None if book == "deployed" else book)    # SC1b: never another book's record
+        report = build(book, run_id=args.run if args.book != "all" else None, paper_schema=schema, shared=shared)
         md, _ = write(report, args.md_dir, args.json_dir)
         if book == "deployed" and update_readme(report, args.json_dir):
             print(f"deployed: {README} section updated")

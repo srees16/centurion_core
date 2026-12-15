@@ -375,6 +375,28 @@ def test_market_average_compares_over_common_sessions():
     assert "error" in market_average(book.iloc[:30], avg, nifty, rf=0.0)
 
 
+def test_each_scorecard_reads_its_own_paper_book(monkeypatch):
+    """SC1b: --book all gave every book the deployed paper record; each now reads its own schema."""
+    from nse_engine import scorecard as sc
+
+    seen = {}
+
+    def fake_build(book, run_id=None, paper_schema=None, shared=None):
+        seen[book] = paper_schema
+        return {"book": book, "pass_rules": []}
+
+    monkeypatch.setattr(sc, "build", fake_build)
+    monkeypatch.setattr(sc, "write", lambda report, md_dir, json_dir: (f"{report['book']}.md", None))
+    monkeypatch.setattr(sc, "update_readme", lambda report, json_dir: False)
+    assert sc.main(["--book", "all"]) == 0 and seen == {"deployed": None, "candidate": "candidate", "e4": "e4"}
+    seen.clear()
+    sc.main(["--book", "e4"])
+    sc.main(["--book", "candidate", "--paper-schema", "elsewhere"])
+    assert seen == {"e4": "e4", "candidate": "elsewhere"}
+    with pytest.raises(SystemExit):
+        sc.main(["--book", "all", "--paper-schema", "candidate"])
+
+
 @pytest.mark.parametrize("level", [0.0, 0.001])
 def test_a_flat_benchmark_has_no_alpha_to_report(level):
     from nse_engine.validation.diagnostics import alpha_beta
