@@ -191,6 +191,49 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  3. DECISIONS TAKEN (27 Sep)
 --------------------------------------------------------------------------------
+  U47  (15 Dec) The 2026 cost rates go in as cost model 5 inside RF1's January re-baseline, not before go-live (your
+       yes, on Claude's recommendation, correcting its own "before 21 Dec").  Why: a new version re-runs every
+       configuration on the validation window (PBO, deflated Sharpe and the scorecards read only the current
+       model's runs), and the levy missing before 1 Mar 2026 and the DP charge move 2013-25 too, so it would
+       re-baseline everything in the week of DRY5, V3 and the first live session, for about Rs 1 per Rs 10 lakh
+       traded, and again in January (your "one re-baseline, not two", 11 Oct).  The paper and live G4
+       references keep model 4 until then; live fills pay the real charges, and LX1's contract-note check
+       compares them.  Lesson L-RATES-2026's review moved to 31 Jan 2027 (decision U47).        -> RF1, PL-15
+  U46  (11 Dec) Keeping the edge (your answers the same day, on Claude's recommendations).
+       (1) Grow Sharpe with protection as the floor: the guards stay binding (U42); the core is not tuned beyond
+       the refit in (2) (GTS1); the order is RGM1 (January), STK1, then new streams (U44).
+       (2) A yearly mechanical refit of the core: each January after RF1's step 2, the K5 grid (32 points)
+       anchored from 2008, picked on training excess Sharpe as R4's walk-forward did; a switch only when the
+       pick beats the incumbent by a margin RET1 fixes; the pick paper-trades 60 sessions and takes over through
+       V3's forward gate; anything outside the grid is research and counts trials.  This amends RF1's "never
+       re-tune on the new year" for this pick only.  The first refit (Jan 2027) will likely pick neutral 0.6,
+       the candidate's setting (every R4 fold from 2009 did); no switch before LX1's review (U43).
+       (3) A pre-registered retirement rule: retire the core, never re-tune it, if R1 Rule D trips a second
+       time within 3 years; R2 after a step-down, the paper record fails to clear G4 and Rule D within 250
+       sessions; R3 the yearly holdout fails two years running (year-end return below the 10th percentile of
+       its MC band).  The rank IC only supports (PIC1).  RET1 calibrates the thresholds to <= 5% false
+       retirement in 5 years with the edge intact.  Why: G4 cannot see decay in the market, because live and
+       its same-day backtest fade together; only Rule D and the holdout can.
+       (4) No calendar exit: the capital at risk is capped by the ladder's step-down and Rule D (~3-4 months
+       in a misbehaving book), and R2 decides within ~15 months.  With the edge intact the book trails cash
+       over 2 years 27% of the time at 0.43 excess Sharpe (16% at 0.7); a two-year exit would retire a working
+       edge about 1 time in 4.                                                              -> RET1, RF1
+  U45  (11 Dec) The canary's first live session is Mon 28 Dec 19:00 (its orders fill at the Tue 29 Dec open), on
+       RA1's ACCEPT (Tue 15 Dec), not Tue 22 Dec (your call).  Why: the dry runs before it rehearse the build that
+       goes live (21-24 Dec, after DRY5 and live funding land); 22 Dec gained 3 sessions (~Rs 700 on Rs 3L).
+       Before it: MON1's sigma (15 Dec); the live reference funds as live (16-18 Dec); DRY5 deployed Mon 21 Dec
+       before 19:00; the 9 Dec dry run's 19 orders against 20 explained; NSE's 2027 holidays if published (LN-T31);
+       Rs 3L in Kite by Thu 24 Dec (D3); you set CENTURION_LIVE_CAPITAL=300000 and CENTURION_LIVE_MODE=live in the
+       Space after the 24 Dec dry run and before 28 Dec 19:00.  The 2026 cost rates (L-RATES-2026, your decision
+       by 31 Dec) differ from the model by ~Rs 1 per Rs 10 lakh: not a blocker.  WATCH moves live to ~late Jan;
+       REJECT: none.                                                                       -> D3, DRY5, LX1
+  U44  (11 Dec) Sharpe through new streams: signal stacking, forced flows and trend following (your ask and
+       answers the same day).  The desk work, no trial, runs after RA1: the stream table (STK1) and the NS1
+       data check with AMFI's lists and F&O bans added (NS1-11, NS1-12).  Studies that count trials start in
+       February, after January's queue.  Research includes short-capable designs (TF1's index-futures trend,
+       NS1-13's deletion drift); live use of shorts still follows U28 and the capital ladder.  The bar: with
+       the core at 0.43 live-like, one uncorrelated stream needs 0.55 to reach 0.7 (0.63 at a correlation
+       of 0.2); two uncorrelated streams need 0.39 each.                           -> STK1, TF1, NS1
   U43  (10 Dec) The canary goes live on the deployed configuration, 679cbd0c, whatever the forward gate says
        meanwhile (your "agree" to Claude's recommendation after the 9 Dec paper-books review).  No promotion is
        run until the canary has been reviewed: LX1's audit, which needs at least 60 live sessions and 150
@@ -342,7 +385,9 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      book keeps your shares apart and sells only its own.  Your house rules: no stop GTTs of your own on the
      book's stocks (one stop per stock; you have none); leave the Rs 3 lakh unspent; your own AMO buys share the
      09:15 cash with the engine's; tax lots still mix (oldest-first per demat account).
- >>> D3 (27 Nov): fund the Kite account with Rs 3 lakh in cash before the canary's first live session (~late Dec).
+ >>> D3 (27 Nov): fund the Kite account with Rs 3 lakh in cash by Thu 24 Dec; the canary's first live session is
+     Mon 28 Dec 19:00 (U45; RA1 ACCEPT 15 Dec), on your go-ahead.  Between the 24 Dec dry run and 28 Dec 19:00, set the Space's
+     CENTURION_LIVE_CAPITAL=300000 and CENTURION_LIVE_MODE=live.
  >>> RAG2 (17 Nov): for the RAG engine to answer with Claude, an API key from the Anthropic Console (console.anthropic.com,
      same email as claude.ai; a small prepaid credit; the key starts sk-ant-api).  Put it in centurion_core/.env and
      in the Space's ANTHROPIC_API_KEY secret, replacing today's value, which the API rejects (it is a sign-in token,
@@ -395,6 +440,15 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      (registration, an empanelled-vendor route, a declaration)?"  Centurion caps itself at 10 orders a
      second (order_service.ORDERS_PER_SECOND, GT2H).  Forward the reply; Claude updates the cap or the
      INT1E plan to match.
+ >>> DONE 15 Dec: RA1 ACCEPT (entry 15 Dec RA1).  MON1's sigma fixed the same night (10 bp a day, the floor):
+     commit config/mon1_gap_sigma.json before the canary's first session.  Also 15 Dec (U45's item): the dry
+     runs' 19 orders against 20 explained by replaying them on the store (all 11 nights 26 Nov-10 Dec match the
+     log): 9 Dec BOSCHLTD entered the target at 6.4% = Rs 19,092 but one share closed Rs 56,900, so 0 shares;
+     26-27 Nov ACUTAAS's 2.4% bought one share of ~Rs 4,080, under the Rs 5,000 minimum.  Expected whole-share
+     sizing, and the live reference at Rs 3L sizes the same way; a fresh Rs 3L build invests 87-94%.  Gap
+     found: a name that rounds to 0 shares leaves no `skipped` record (ACUTAAS's does).  Not fixed (15 Dec, your
+     "if yes, add"): no record anyone reads carries skip reasons (the dry-run log and the session row keep counts,
+     the email shows notes and alerts), so the record would be unseen; a replay explains a count on demand.  Was:
  >>> TUE 15 DEC 2026 - RA1 VERDICT DAY (plan 5ao, fixed 27 Oct 21:34 IST; the 60th G4 session, preflight 16 Nov)
      Also that day (Claude, with you): fix the gap band's sigma (python -m nse_engine.live_monitor
      fix-sigma), then commit config/mon1_gap_sigma.json before the canary's first session (MON1).
@@ -416,7 +470,8 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      Claude runs the rule on Mon 18 Jan 2027 (plan 5cg).
  >>> DONE 28 Nov: TS2's three test areas decided (items 1 and 3 your yes 28 Nov, item 2 on 20 Nov); queued after 19
      Dec (section 6, TS2).
- >>> AFTER RA1: COST RATES (PL-15, found 14 Nov; lesson L-RATES-2026, review by 31 Dec).  DECIDED 28 Nov (your
+ >>> COST RATES (PL-15, found 14 Nov; lesson L-RATES-2026, review by 31 Jan 2027).  DECIDED 15 Dec (U47, your yes):
+     cost model 5 inside RF1's January re-baseline, nothing before go-live.  Was, 28 Nov (your
      call): apply them as a new cost-model version after the RA1 verdict (the same-window configurations re-run, no
      new trials, as for models 2 and 3).  Four published rates not yet in the models: NSE's charge on shares
      0.00307% (model 0.00297%), futures 0.00183% (0.00173%), options 0.03553% (0.03503%), and the DP charge Rs
@@ -974,7 +1029,46 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              main contracts suspended since Dec 2021, thin rest).
              NS1-8 FAILED 9 Nov (section 8): open offers priced by the first close, low bound
              -10.6% a year; delisting offers have no data source.
-                                                         Left: NS1-5/6 (data first); else wait for Q5 / RA1
+             NS1-5/6 MOVED UP (your yes 11 Dec, after a video's tier list ranked forced flows A): their data
+             checks run after RA1 (Tue 15 Dec), desk only, no trial counted.  NS1-5: NSE's circulars on stocks
+             entering and leaving the F&O segment, and MSCI's India rebalance announcements, 2008-25 where they
+             exist.  NS1-6: IPO anchor allotments and their 30/90-day lock-in dates.  Report each source, its
+             coverage and the event count, then the Phase 0 block with GO or STOP; no return is read before
+             it.  NS1-1, the nearest forced flow tested, failed the other way (deletions keep lagging).
+             Added to the same data check (your "add both" 11 Dec, U44): NS1-11 AMFI's half-yearly large /
+             mid / small-cap lists (from 2018, about 16; a stock crossing a boundary forces category funds to
+             rebalance); NS1-12 F&O ban periods (a stock past 95% of its market-wide position limit: only
+             closing trades until it falls under 80%), NSE's daily ban lists, history not yet checked.
+             NS1-13 (your yes 11 Dec to short-capable designs, U44): the deletion drift as a short leg or an
+             avoid signal.  Found in NS1-1's data (2008-25), so its test counts as a trial and is read as
+             informed by it; first the spanning screen (the momentum signal may already avoid these stocks).
+             Trials from February, after January's queue.  Its pre-registration reports the long and short
+             legs separately, in rising and falling markets (your yes 11 Dec), as TF1's does.
+                                                         Prompt: do NS1 data check (after 15 Dec)
+[ ] P2  STK1 Stream table (your yes 11 Dec, U44; desk, no trial, after RA1).  Every recorded stream's walk-forward
+             return series in one table: the core books as run, gilts, MCX-B, the metals sleeve, A1/A1G.  For
+             each: live-like Sharpe; correlations over the whole period and in stress periods (NIFTY drawdowns
+             past 10%: 2008, 2011, 2015-16, 2020); the shrunk maximum Sharpe of the set (max_sharpe.py's lower
+             bound and ridge ceiling) against GTR5's fixed-weight stack (0.651 against the candidate's 0.680).
+             Output: how far stacking what exists can go, and the Sharpe and correlation a new stream must show.
+             Recorded series only, scratch script deleted, no repo code.               Prompt: do STK1
+[ ] P1  RET1 Edge governance (U46, your yes 11 Dec; desk, no trial, after RA1).  On the honest base's block
+             bootstrap (mc_bands' reference: the deployed family's R4b walk-forward with D2's haircut): the odds
+             that R1-R3 retire a book whose edge is intact over 1, 3 and 5 years, and the thresholds that hold them
+             to <= 5% in 5 years; the refit's switching margin from the K5 grid's near-ties; how the protocol
+             counts the refit (one core trial or none).  Then pre-register the retirement rule and the refit
+             procedure (python -m tools.prereg new --body <file> --write).  Wiring R1-R3 into the nightly checks
+             is a new check: after PF1 (Sat 19 Dec).
+                                                                       Prompt: do RET1 (after 15 Dec)
+[ ] P2  TF1  Long-short trend on index futures (your yes 11 Dec to short-capable designs, U44; trials from
+             February).  The trend version that can diversify the core: NIFTY and BANK NIFTY futures, long or
+             short on their own trend, judged as an overlay by the diversifier gate on crash-period payoff and
+             Sharpe.  Prior art: every long-only trend sleeve failed or closed (R5, R13, R14, GT5); the core's
+             forecasts and regime gate already follow trend, so the test is what the short side adds.  Research
+             at Rs 1-2 crore (GTS1); live shorts follow U28.  Family and budget set at pre-registration.  Its
+             pre-registration reports the long and short legs separately, in rising and falling markets, so a
+             result carried by one side of one market shows (your yes 11 Dec, a video's buys +87k / sells -24k).
+                                                                                          Prompt: do TF1
 [ ] P3  OPS1A At the next re-baseline: repair the partial corporate-action factors the load now
              warns about (ADANIENT 2015, HINDZINC 2011, ZEENEWS 2010, TRIVENI 2011 in the universe; 14
              in all), checking each against the record first.  Moves the data hash.
@@ -1032,8 +1126,8 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              - and whenever a data source, broker rule or dependency
                changes.
              First run 9 Nov: 32 of 44 pass (section 8 log, CK1).  Second run
-             27 Nov: 31 of 44 (CK1-F3 new).  Next: the fails and partials
-             re-checked just before D3 (~14 Dec), then January with GT12.
+             27 Nov: 31 of 44 (CK1-F3 new).  Third run 15 Dec, before D3:
+             34 of 44 (entry 15 Dec CK1).  Next: January with GT12.
              Record each run in DONE as "CK1 <date>: n of N pass", with a
              follow-up ID per fail.  Already worth acting on: section 8,
              "Is the research backed up?"  The registries
@@ -1072,7 +1166,7 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
  DEAD MAN'S SWITCH (your ask 10 Oct): alert-only, external (healthchecks.io,
  AL2); no broker action from the watcher (it would need your daily login),
  no separate operator check-in (the daily Kite login is one).
-#1  [ ] P1  D3   Go live on schedule: Rs 3L canary (GT2I) ~mid Dec, once paper G4
+#1  [ ] P1  D3   Go live on schedule: Rs 3L canary (GT2I), first live session Mon 28 Dec (U45), once paper G4
                  PASS at 60 sessions + 5 clean dry runs + the sell path
                  recorded (ST2 step 3, LN-T2) (set
                  CENTURION_LIVE_CAPITAL=300000, CENTURION_LIVE_MODE=live).
@@ -1093,7 +1187,7 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
         cannot be checked from outside (the Space's /auth/status is its
         own session, cleared by every redeploy).  Dry-run emails are off
         (DRE1): ask Claude for the dry-run log (clean count, missed logins).
-#2  [ ] P1  SC1b Re-run the scorecard with the paper books at 60 sessions
+#2  [x] P1  SC1b DONE 15 Dec (entry 15 Dec SC1b).  Was: Re-run the scorecard with the paper books at 60 sessions
                  (~mid Dec, before D3 sizes the first rung; feeds V3):
                  python -m runners.run_nse_engine scorecard --book all
                  [--paper-schema candidate | e4] with CENTURION_DATABASE_URL
@@ -1119,7 +1213,8 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
                  January.  Steps:
                  1. Extend every family's test window from 2013-25 to
                     2013-26.  2026 becomes test data; 2027 becomes the
-                    sealed holdout (holdout.lock re-stamped).  The core used
+                    sealed holdout (holdout.lock re-stamped; HG1's
+                    HOLDOUT_START moved to 2027-01-01).  The core used
                     Jan-Sep 2026 once at approval; no other family has seen
                     2026.
                  2. Core: re-run the live configurations (deployed,
@@ -1130,7 +1225,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
                  3. Bundle LN-T30 (no fills on locked lower circuits), which
                     waits for "the next re-baseline", and LN-T29 (idle cash
                     into a liquid ETF; your call 11 Oct).  LN-T29 makes cost
-                    model 5, so do IC2 first.
+                    model 5, so do IC2 first.  (LN-T29 closed 5 Nov.)  Cost
+                    model 5 is now the 2026 rates (U47, 15 Dec: L-RATES-2026,
+                    rates.py PENDING; the F&O model's version with them), so
+                    the options family's runs move with step 4.
                  4. Other families (options, sepa, value, commodity): move
                     each onto 2013-26 before its next trial.
                  5. Before their first runs, change GT7 and MV1's window
@@ -1139,7 +1237,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
                  6. Docs: the protocol's window rule, the plan's stage gates,
                     CK1's first January run.
                  Never: re-tune on the new year.  It enters as evidence;
-                 the rules are not fitted to it.  Kaggle, medium-large.
+                 the rules are not fitted to it.  One exception (U46, 11
+                 Dec): after step 2, the core's mechanical K5 grid pick,
+                 switched only past RET1's margin, through 60 paper
+                 sessions and V3's gate.  Kaggle, medium-large.
                                                                  Prompt: do RF1
 #5  [ ] P1  HC1  Re-estimate the D2 haircut from live fills (your call, 9 Nov).  D2 assumes a
                  day's delay and twice the model's impact: 4-5 pts of CAGR and 0.2 Sharpe off
@@ -1203,7 +1304,8 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              live_orders_log:<date> the morning after it.
                                                                                         Prompt: do LX1 (after 19 Dec)
 [ ] P1  DRY5 Go-live dry-run rule: the last 5 scheduled dry runs all clean, not any 5 of the 30 the log keeps (your
-             yes 28 Nov; build after PF1, Sat 19 Dec, before the canary's first live session).  Today: 25 clean of
+             yes 28 Nov; build Mon 21 Dec, deployed before that night's 19:00 dry run, so the dry runs of 21-24 Dec
+             run the build that goes live on 28 Dec, U45).  Today: 25 clean of
              30, all in a row since LN-T35 (16 Oct); the 5 not clean, 9-15 Oct, came before it (0 orders, 1 alert
              each).  Why: capital_ladder.readiness counts clean runs anywhere in the log, so a login or broker-read
              failure in go-live week would not block it; the first real session still stops on its own failures, so
@@ -1304,6 +1406,16 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              1.29 L.  The NIFTY line stays.  Decide at build: the window (whole paper record or last 60 sessions) and
              what stands in before 20 sessions.  Test in tests/test_metrics.py.  A report change: waits for PRV1.
                                                               Prompt: do EM4
+[ ] P2  HG1  After PF1 (Sat 19 Dec), your yes 11 Dec (a video's "keep a piece it never sees", audited): the sealed
+             holdout enforced in one place.  Today only tools refuse it (spanning, the RS study, the strategy
+             benchmark, the canary's default end); run_nse_engine backtest --end 2026-... would record a run inside
+             it.  Record so far clean: of 8,388 recorded runs, one reads 2026, the 15 Sep one-shot evaluation.
+             Build: HOLDOUT_START in nse_engine/validation/holdout.py, the one boundary RF1 moves each January;
+             run_backtest refuses a recorded run whose end reaches it unless run_holdout calls it (holdout=True);
+             the tools import it instead of their own copies (bond_stream's and futures_book's HOLDOUT_WINDOW stay:
+             they name the 15 Sep evaluation).  Tests: a recorded run ending in 2026 is refused, an unrecorded one
+             (paper gate, canary) runs; a second evaluation of a window raises unless forced (the lock has no test
+             today).  Config hash and every backtest unchanged.                        Prompt: do HG1
 [ ] P2  SPN1 After PF1 (Sat 19 Dec), your decision 23 Nov (HSR2): prereg check requires Phase 0's "Spanning" line for
              plan sections pre-registered after the review.  Add "Spanning (new stock signals only):" to
              tools/prereg.PHASE0_FIELDS with its own start date (older sections keep passing), and a test.
@@ -1805,6 +1917,83 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+15 Dec  CK1  Health checklist, third run, before D3 (docs/centurion_checklist.md; your "run the store guards and CK1
+             health check"; read-only): 34 of 44 pass, 8 partial, 1 fail, 1 not yet due.  Store guards (tools.guards):
+             10 of 10, 462 s; store doctor: no missing or extra sessions, weekend and short sessions all in the
+             baseline, its three findings the stores 3 sessions behind (to 10 Dec; the weekly refresh is due about
+             17 Dec).  Since 27 Nov, now passing: 3c (60 sessions, RA1 ACCEPT), 3d (promote --check runs here through
+             dotenv: the candidate refused at 54 of 60 sessions, G4 PASS, 2017-25 Sharpe 1.381 against a floor of
+             1.271; reported PBO 49.4% over 47 same-window configurations), 5a (refresh of 11 Dec ok on every step,
+             books and backup included), 2c (CK1-F3: the seven gaps the store reports, CCCL, ATLASCYCLE, VIVIMEDLAB,
+             KOVAI, SICAGEN, BURNPUR and LANCER, all reviewed, none new).  Now partial: 1a, the deployed book's
+             deflated Sharpe 0.94 under AC1's autocorrelation widening (0.96 iid), below 0.95; covered by your AC1
+             decision of 27 Oct, no follow-up (27 Nov's pass read the 10 Oct scorecard).  Still FAIL: CK1-F1 (3a),
+             V3 and RF1 decide.  Still partial: CK1-P1; 2b and 10b, the 2026 rates (L-RATES-2026: cost model 5 in
+             RF1's January re-baseline, U47); CK1-P3 runtimes 2,925 local / 3,576 Kaggle; CK1-P4 fundamentals
+             2018 18% missing; CK1-P7
+             postbacks, checked at the first live session; CK1-P10, archive/announcements (147 MB) outside
+             cloud.backup's archive kinds (a re-download takes about 31 minutes).  Not yet due: 7d, NSE's 2027
+             holidays (not published; LN-T31 before January).  Re-checked and passing: registry fingerprint
+             unchanged (dab49d3cbd323c16), 0 secret-scanning alerts, Kaggle authenticated, 144 GB free, CI green
+             on 10 Dec, core-only suite 1,281 passed, runners pinned to ubuntu-24.04, kiteconnect / curl_cffi /
+             lxml load, a paper run every session, 30 of 30 dry runs clean, the data-refresh agent loaded, the
+             holdout opened once.  Nothing blocks the 28 Dec go-live.
+15 Dec  SC1b Scorecards with the paper books (your "do SC1b"; uncommitted: docs/scorecards/2026-12-15_*.md and the
+             README's generated section).  Run one book at a time, each on its own Neon schema: with --book all a
+             single --paper-schema (default the deployed book's) feeds every book's paper section, so candidate
+             and e4 would show the deployed paper record.  Fixed (your yes, same night): scorecard.main gives each
+             book its own schema and refuses --paper-schema with --book all; test (test_metrics.py,
+             test_each_scorecard_reads_its_own_paper_book), two deliberate breaks each fail it; core-only fast
+             1,281 passed, 106 skipped; ruff adds nothing.  The backtest scores are the
+             10 Oct runs', unchanged (no new run since): deployed Sharpe 1.16, MaxDD -23.9%, Calmar 0.97,
+             walk-forward OOS 1.24; candidate 1.16 / -23.6% / 0.93 / 1.24; e4 1.14 / -25.3% / 0.93 / 1.11.  Deflated
+             Sharpe 0.96 to 0.94 (candidate 0.94, e4 0.93), now under the 0.95 bar: AC1's autocorrelation widening
+             (factor 1.35, decided 27 Oct, the deployed book kept), not new trials (61 both times) or the strategy;
+             the README's "worse" line reads it as a change.  Paper, against a reference to 10 Dec (the local
+             store's last day; aligned 57, 50 and 46 sessions): G4 PASS on all five checks for all three;
+             tracking error 2.2%, 1.5%, 1.7% a year; costs 0.96x, 0.92x, 0.93x the model (86, 113, 118 fills),
+             so paper fills cost no more than the model assumes; drawdown 8.3% against 8.0%, 6.7% against
+             5.8%, 8.2% against 8.6%.  Paper Sharpe 1.89, 2.33, 1.73 with standard errors 2.3 to 2.8: no
+             information on the edge yet, as designed.  The nightly G4 (fresher data, 60 sessions) reads 1.3% and
+             1.05x for the deployed book.  Feeds V3: the candidate reaches 60 sessions on 24 Dec.
+15 Dec  RA1  Real-time acceptance of the deployed book, 679cbd0c (plan 5ao, rule fixed 27 Oct): ACCEPT, G4 PASS
+             and not short of the backtest's edge, at its 60th G4 session (18 Sep-15 Dec, read from the nightly
+             record the same night).  G4: tracking error 1.3% a year (PASS <= 8%), daily gap -0.5 bp (t -0.5),
+             costs 1.05x the model (18 against 17 bp, 89 fills), drawdown 8.3% against the backtest's 8.5%, no
+             regime break.  HT1: paper Sharpe 1.89 against the backtest's 1.16, one-sided p of a shortfall 0.63
+             (t 0.32); 60 sessions prove behaviour, not the edge (paper t 0.84 against zero).  Since 17 Sep the book
+             made +9.9% against NIFTY 50's +11.3% at beta 0.30.  MON1 fixed the same night (your yes):
+             config/mon1_gap_sigma.json, sigma 10 bp a day (the floor binds: 1.3% a year is 8.2 bp; paper fills
+             share the backtest's simulator, so paper tracking understates live), bands -1.55% at 60 live sessions,
+             -2.19% at 120 (holds the ladder from here), -3.16% at 250.  So the canary goes ahead as U45 set:
+             Rs 3 lakh in Kite by Thu 24 Dec, DRY5's build on Mon 21 Dec, the Space's secrets set after the 24 Dec
+             dry run, first live session Mon 28 Dec 19:00 on your go-ahead.  The freeze ends with this verdict;
+             PF1 runs to Sat 19 Dec.  Seen beside it (trial books, information only): no trial ahead of the
+             deployed book beyond noise but futures (+22.5 points, t +2.4, at 1.81x exposure in a rising market);
+             bonds and mcx behind (t -2.3 and -2.9), as diversifiers in an equity rally; the sleeve books' G4
+             appears to judge their stock core only (bonds and mcx report identical G4 figures, futures' G4
+             drawdown 5.8% against 8.2% on its own equity), to settle before any of them is promoted.
+11 Dec  SAL1 Saliba, Corona & Johnson, "Option Spread Strategies" (Bloomberg Press 2009; research_inbox, 282 pages,
+             read in full; your brief; uncommitted, tracker only): does not fit as a strategy source, no code.  A
+             US equity-options textbook: no backtest, no data, no published code; strike choice is discretionary
+             (support and resistance), so no round O10 (no rule with the source's own parameters to pre-register).
+             No trial run and none counted; nothing changed (RA1, PF1).  Its one robust idea, the no-arbitrage
+             identities (box = PV(width), p. 63; verticals within [0, PV(width)]; flies >= 0), is CVX1's: measured
+             26 Nov, the chain check dropped by your call (CVX1b).  Replicated: 9 of 9 worked payoffs (call fly,
+             condor, iron fly and condor pp. 137-139; call and put ratio pp. 201-204; call and put backspread pp.
+             233-235; Scenario 5's put fly p. 271) on strategies.Strategy within 0.005, the boxes of pp. 63, 71
+             and 72 within the book's rounding, and our Black-Scholes keeps box, vertical and fly bounds to 1e-14.
+             Book errors: p. 72 prints 0.425 for 0.0425 and a carrying cost of 0.205 (0.206); p. 235's put
+             backspread breakeven is 60.50, not 59.50, its formula says "calls"; p. 234 omits the credit put
+             backspread's second breakeven (79.50).  Measured: box routing (sell the call spread or buy the put
+             spread, pp. 63-65) cannot help A1: the ITM puts at its strikes traded a median 16 contracts at the
+             104 fills of 2007-25 (calls 1,999 and 498), and the box on closes was off by -38 to +23 points (5th
+             to 95th percentile) against a 0.75-point credit; OX1 records out-of-the-money strikes only.  A1's
+             credit never passed 2.8% of its width, so backtest.py's missing credit < width check (207-211) is
+             moot.  Added (your yes, 11 Dec): the 9 examples as one known-answer test, test_saliba_spread_payoffs
+             in test_options_strategies.py (no fly, condor or iron structure was tested; pretrade.check_limits
+             sizes on these payoffs); three deliberate breaks of strategies.py each fail it; the engine unchanged.
+             Journal row added; no study files.
 6 Dec   CAS2 SEBI's closing-auction changes from Mon 7 Dec, Zerodha's post of 2 Dec (your ask: "update centurion
              if applicable"; read with its 10 Jul explainer; no NSE circular cited, primary text still unread).
              No code change: CAS1 (27 Oct) already covers it.  Confirmed: every stock trades to 15:30; the auction

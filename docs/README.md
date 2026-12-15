@@ -256,7 +256,7 @@ Then:
 <!-- scorecard:deployed -->
 ## Current performance: NSE engine, deployed book
 
-From the strategy scorecard of 2026-10-10:
+From the strategy scorecard of 2026-12-15:
 - **Book:** configuration `679cbd0c`, run `20261010T032441064151Z_679cbd0c`.
 - **Backtest:** 2013–25, cost model 4.
 - **Convention:** Sharpe is excess over the 6.5% risk-free rate.
@@ -272,20 +272,20 @@ Refresh it with `python -m runners.run_nse_engine scorecard --book all`
 | Information ratio (vs NIFTY 50 TRI) | 1.06 | scorecard |
 | Beta and factor exposures | market 0.30–0.40, momentum +0.31, low volatility −0.26, size +0.07 (R² 0.40) | scorecard |
 | Alpha after factors | 11.4% a year (t 3.4), 72% of the excess return | scorecard |
-| Implementation shortfall / slippage | paper fills against the model, verdicts from about session 30; real fills from go-live | daily paper email (G4) |
+| Implementation shortfall / slippage | paper vs model over 61 sessions: tracking error 2.2%/yr (PASS); daily gap -0.2 bp/day (t -0.1) (PASS); costs 0.96x (18 vs 19 bp, 86 fills) (PASS); drawdown 8.3% vs 8.0% backtest (PASS); regime break none (PASS); real fills from go-live | daily paper email (G4) |
 | Market impact | 10 bp per trade (value-weighted), 1.4% a year drag | backtest cost model, scorecard |
 | Turnover / cost drag | 6.9× a year / 2.8% a year | every backtest |
 | Hit rate / win-loss / profit factor | 43% / 2.4 / 1.82 | scorecard |
 | Average P&L per round trip | +13.8 bp of equity; median hold 29 days | scorecard |
 | Walk-forward, out of sample (2017–25, 9 folds) | Sharpe 1.24, CAGR 23.1%, max drawdown −22.1%; 3 negative years | scorecard |
-| Deflated Sharpe / PBO | 0.96 (bar 0.95) / 29% (bar 30%), 61 configurations | scorecard, `validate` |
+| Deflated Sharpe / PBO | 0.94 (bar 0.95) / 29% (bar 30%), 61 configurations | scorecard, `validate` |
 | Parameter sensitivity | 14 one-setting changes move Sharpe −0.39 to 0.00; fragile settings: rebalance frequency, stop distance, signal weights | scorecard |
 | Regime stability | bull markets (67% of days) Sharpe 1.79; bear markets (19% of days) Sharpe −0.02; sideways markets (15% of days) Sharpe −0.02; elevated VIX 0.88 | scorecard |
 | Alpha decay | none: +0.5% a year (p 0.74); the signal's rank IC 0.034 at 5 days, 0.092 at 252 | scorecard |
 | Capacity | about ₹297 crore before impact eats half the edge | scorecard |
 | Correlation (monthly) | candidate 0.97, e4 0.98, GOLDBEES 0.06, SILVERBEES 0.33, NIFTY 50 TRI 0.53 | scorecard; sleeve tests |
 
-**Since the 2026-10-08 scorecard:** CAGR 23.7% → 23.1% (worse); Sharpe 1.21 → 1.16 (worse); Sortino 1.67 → 1.61 (worse); Calmar 1.03 → 0.97 (worse); max drawdown −23.1% → −23.9% (worse); out-of-sample Sharpe 1.15 → 1.24 (better); deflated Sharpe 0.99 → 0.96 (worse). The basis changed (cost model 3 → 4; data ba7c098240b4c9ec → dab49d3cbd323c16), so this is mostly a re-measurement, not the strategy moving.
+**Since the 2026-10-10 scorecard:** deflated Sharpe 0.96 → 0.94 (worse).
 
 **How often it updates:**
 - every recorded backtest stores the return, risk, turnover and hit-rate

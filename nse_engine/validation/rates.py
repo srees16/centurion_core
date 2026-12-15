@@ -67,7 +67,7 @@ MCX_SOURCES: Dict[str, str] = {
 _NSE_2026 = ("NSE circular NSE/FA/73061 of 27 Feb 2026, as relayed (its own text unread): from 1 Mar 2026 the "
              "charge took in the investor protection fund levy, which the model had left out before it too")
 #: Published rates the models do not apply yet.  Found on 14 Nov 2026, inside the RA1 freeze on cost
-#: figures: they go in with the next cost-model version, on the owner's decision.
+#: figures: they go in as cost model 5 inside RF1's January 2027 re-baseline (owner's decision U47, 15 Dec 2026).
 PENDING: Tuple[Dict[str, Any], ...] = (
     {"model": "equity", "charge": "exchange", "published": 0.0000307, "found": "2026-11-14", "source": _NSE_2026,
      "lesson": "L-RATES-2026"},
