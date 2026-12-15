@@ -1,0 +1,8 @@
+{
+ "sigma_daily": 0.001,
+ "tracking_error_annual": 0.013000000000000001,
+ "source": "deployed paper book G4 (['2026-09-18', '2026-12-15'])",
+ "paper_sessions": 60,
+ "fixed_on": "2026-12-15",
+ "plan": "5bu MON1"
+}

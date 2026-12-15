@@ -97,8 +97,9 @@ OPEN: List[Dict[str, Any]] = [
     {"id": "L-RATES-2026", "date": "2026-11-14", "source": "PL-15", "pattern": "F8", "status": "open",
      "summary": "Four published rates are not in the cost models (NSE's charge with the investor-protection "
                 "levy on shares, futures and options; the DP charge, Rs 15.34 not 15.93): found inside the RA1 "
-                "freeze, to apply with the next cost-model version (nse_engine/validation/rates.py PENDING)",
-     "review_by": "2026-12-31"},
+                "freeze, to apply as cost model 5 inside RF1's January re-baseline (nse_engine/validation/rates.py "
+                "PENDING)",
+     "review_by": "2027-01-31", "decision": "U47"},
     # PL-12, the audit of earlier bugs in our own code: these have no regression test yet.
     {"id": "L-H7", "date": "2026-10-03", "source": "H7", "pattern": "F1", "status": "open",
      "summary": "Four undefined names sat in the code unnoticed (a margin check silently skipped); no linter "

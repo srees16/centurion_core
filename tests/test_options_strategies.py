@@ -1,4 +1,5 @@
-"""Varsity Module 6 worked examples and the selector (docs/options/STRATEGIES.md, IDs M6.x.y)."""
+"""Varsity Module 6 worked examples and the selector (docs/options/STRATEGIES.md, IDs M6.x.y); Saliba et al.'s spread
+payoffs (tracker SAL1)."""
 
 import math
 
@@ -189,6 +190,42 @@ def test_m6_12_strangles():
     given = st.Strategy([st.Leg(PUT, BUY, 7700, 28, greeks=Greeks(delta=-0.3)),
                          st.Leg(CALL, BUY, 8100, 32, greeks=Greeks(delta=0.3))])
     assert given.net_greeks(7921, 10, 0.07).delta == approx(0)                # M6.12.5
+
+
+# ---- Saliba, Corona & Johnson, "Option Spread Strategies" (2009; research_inbox; tracker SAL1): the book's worked
+# multi-leg examples on the generic legs, the payoffs pretrade.check_limits sizes on.  Prices per unit; debit < 0 is a
+# credit; None = unlimited.  p. 235 prints the put backspread's breakeven as 59.50 (its own formula gives 60.50) and
+# p. 234 omits the credit's second one, 79.50.
+def _sal(t, side, k, px, n=1):
+    return st.Leg(t, side, k, px, ratio=n)
+
+
+@pytest.mark.parametrize("legs,debit,max_profit,max_loss,breakevens", [
+    pytest.param([_sal(CALL, BUY, 130, 7.00), _sal(CALL, SELL, 135, 5.00, 2), _sal(CALL, BUY, 140, 4.00)],
+                 1.00, 4.00, 1.00, [131, 139], id="p137-call-fly"),
+    pytest.param([_sal(CALL, BUY, 55, 14.00), _sal(CALL, SELL, 60, 10.00), _sal(CALL, SELL, 65, 7.00),
+                  _sal(CALL, BUY, 70, 4.25)], 1.25, 3.75, 1.25, [56.25, 68.75], id="p137-call-condor"),
+    pytest.param([_sal(PUT, BUY, 130, 3.00), _sal(CALL, SELL, 135, 5.50), _sal(PUT, SELL, 135, 5.00),
+                  _sal(CALL, BUY, 140, 3.50)], -4.00, 4.00, 1.00, [131, 139], id="p138-iron-fly"),
+    pytest.param([_sal(PUT, BUY, 55, 1.50), _sal(PUT, SELL, 60, 2.50), _sal(CALL, SELL, 65, 5.25),
+                  _sal(CALL, BUY, 70, 3.00)], -3.25, 3.25, 1.75, [56.75, 68.25], id="p139-iron-condor"),
+    pytest.param([_sal(CALL, BUY, 105, 3.40), _sal(CALL, SELL, 110, 2.00, 2)],
+                 -0.60, 5.60, None, [115.60], id="p201-call-ratio"),
+    pytest.param([_sal(PUT, BUY, 860, 2.00), _sal(PUT, SELL, 855, 1.75, 2)],
+                 -1.50, 6.50, 848.50, [848.50], id="p203-put-ratio"),
+    pytest.param([_sal(CALL, SELL, 100, 3.80), _sal(CALL, BUY, 105, 2.15, 2)],
+                 0.50, None, 5.50, [110.50], id="p233-call-backspread"),
+    pytest.param([_sal(PUT, BUY, 70, 0.50, 2), _sal(PUT, SELL, 80, 1.50)],
+                 -0.50, 60.50, 9.50, [60.50, 79.50], id="p234-put-backspread"),
+    pytest.param([_sal(PUT, BUY, 52.5, 0.50), _sal(PUT, SELL, 55, 1.35, 2), _sal(PUT, BUY, 57.5, 3.00)],
+                 0.80, 1.70, 0.80, [53.30, 56.70], id="p271-put-fly"),
+])
+def test_saliba_spread_payoffs(legs, debit, max_profit, max_loss, breakevens):
+    s = st.Strategy(legs)
+    assert s.net_debit == approx(debit, abs=1e-9)
+    assert s.max_profit == (INF if max_profit is None else approx(max_profit, abs=1e-9))
+    assert s.max_loss == (INF if max_loss is None else approx(max_loss, abs=1e-9))
+    assert s.breakevens() == approx(breakevens, abs=1e-9)
 
 
 # ---- ch. 13: max pain and PCR
