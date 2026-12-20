@@ -59,7 +59,7 @@ INCIDENT_LESSONS: Dict[str, tuple] = {
     "futures_deferred": ("L-FL1",), "caught_up": ("L-NEO6",), "replayed": ("L-NEO6",), "postback_failed": ("L-AL5",),
     "session_failed": (), "live_session_failed": (), "bond_sleeve_failed": (), "mcx_sleeve_failed": (),
     "options_overlay_failed": (), "mcx_sleeve_data": (), "options_overlay_data": (), "data_gap": (),
-    "holiday_list": (),
+    "holiday_list": ("L-LNT31",),
 }
 #: A failed run of these workflows is guarded by: the heartbeat ends red when it raises its alarm (HB2); a deploy
 #: failed on a binary file (B6) or on package drift (LOCK).  Any other workflow's failure has no lesson.

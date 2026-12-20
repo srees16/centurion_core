@@ -174,6 +174,9 @@ def test_a_missing_holiday_list_is_named_before_it_matters(monkeypatch):
     assert [cal.holiday_list_missing(d) for d in days] == [None, None, None, None]
 
 
+@pytest.mark.lesson("L-LNT31", pattern="F6", date="2026-12-15", source="LN-T31",
+                    summary="NSE publishes next year's holidays late: until they are in the calendar a holiday reads "
+                            "as stale data, so the owner is told from 15 Dec, once a week for all the books")
 def test_the_owner_hears_about_a_missing_holiday_list(monkeypatch):
     from datetime import date
 
@@ -182,11 +185,12 @@ def test_the_owner_hears_about_a_missing_holiday_list(monkeypatch):
     from services.notifications import alerts
 
     mail = []
-    monkeypatch.setattr(alerts, "alert", lambda severity, key, title, lines, once=False: mail.append((key, title, once)))
+    monkeypatch.setattr(alerts, "alert", lambda severity, key, title, lines, once=False, shared=False:
+                        mail.append((key, title, once, shared)))
     monkeypatch.setattr(cal, "HOLIDAY_YEARS", (2025, 2026))
     assert ex.warn_if_no_holiday_list(date(2026, 10, 30)) is None and mail == []
     assert ex.warn_if_no_holiday_list(date(2027, 1, 4)) == 2027
-    assert mail == [("holiday_list:2027", "Centurion: NSE's 2027 holiday list is missing", True)]
+    assert mail == [("holiday_list:2027", "Centurion: NSE's 2027 holiday list is missing", True, True)]   # PRV1: once, not per book
 
 
 def test_each_live_plan_asks_for_the_holiday_list(monkeypatch):

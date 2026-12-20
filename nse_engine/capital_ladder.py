@@ -45,8 +45,9 @@ deposit never as a gain (drawdown rule, G4, max drawdown).
 
 Go-live (``readiness``): the first real session is refused unless the
 configuration about to trade has a paper G4 PASS with >= 60 sessions,
->= 5 scheduled dry runs finished clean (no alert: token, tunnel, egress IP,
-broker reads and order building all worked), the account has shown it can
+the last 5 scheduled dry runs finished clean (no alert: token, tunnel, egress
+IP, broker reads and order building all worked; a session with no dry run, a
+missed login or a crash, is not clean: DRY5), the account has shown it can
 sell unattended (``sell_path_check``: DDPI, a supervised AMO sell and a
 triggered GTT sell on this Kite user, tracker LN-T2), and the capital is the
 canary (GT2I).  The paper record is the
@@ -502,19 +503,48 @@ def sell_path_check(record: Optional[Dict[str, Any]], user_id: Optional[str]) ->
                   f"(verified {str(r.get('verified_at') or '')[:10]})")
 
 
+def last_sessions(before: Any, n: int = GO_LIVE_MIN_DRY_RUNS) -> List[str]:
+    """The ``n`` NSE sessions strictly before the date ``before``, oldest first: the dry runs go-live asks for."""
+    from datetime import timedelta
+
+    from nse_engine.nse_calendar import is_trading_day
+
+    out: List[str] = []
+    d = before - timedelta(days=1)
+    while len(out) < n:
+        if is_trading_day(d):
+            out.append(d.isoformat())
+        d -= timedelta(days=1)
+    return out[::-1]
+
+
+def recent_dry_runs(dry_runs: Sequence[Dict[str, Any]], sessions: Sequence[str]) -> List[Dict[str, Any]]:
+    """The dry-run log's record of each of ``sessions`` (``last_sessions``).  A session the log lacks had no dry run
+    (no login, a crash) and is not clean (DRY5)."""
+    by_session = {str(r.get("session")): r for r in dry_runs}
+    return [by_session.get(s) or {"session": s, "clean": False, "missing": True} for s in sessions]
+
+
 def readiness(paper_gate: Optional[Dict[str, Any]], dry_runs: Sequence[Dict[str, Any]],
               source: str = "deployed paper book", sell_path: Optional[Tuple[bool, str]] = None,
-              capital: Optional[float] = None, mc: Optional[Dict[str, Any]] = None) -> List[Tuple[str, bool, str]]:
+              capital: Optional[float] = None, mc: Optional[Dict[str, Any]] = None,
+              sessions: Optional[Sequence[str]] = None) -> List[Tuple[str, bool, str]]:
     """Go-live checks: (name, ok, detail).  ``paper_gate`` comes from :func:`go_live_evidence`;
     ``sell_path`` from :func:`sell_path_check` (missing counts as not shown); ``capital`` is the
-    first session's, checked when given; ``mc`` is the paper book's :func:`mc_breach_streak` (rule D)."""
+    first session's, checked when given; ``mc`` is the paper book's :func:`mc_breach_streak` (rule D).
+    ``sessions``: the last scheduled sessions (``last_sessions``), each needing a clean dry run; without them,
+    the log's last five records (DRY5: the last five, never any five of the thirty the log keeps)."""
     out = []
     v, n = (paper_gate or {}).get("verdict"), _gate_sessions(paper_gate)
     out.append(("paper book G4", v == "PASS" and n >= GO_LIVE_MIN_PAPER_SESSIONS,
                 f"{source}: {v or 'no report'}, {n} sessions (PASS at >= {GO_LIVE_MIN_PAPER_SESSIONS} needed)"))
-    clean = [r for r in dry_runs if r.get("clean")]
-    out.append(("live dry runs", len(clean) >= GO_LIVE_MIN_DRY_RUNS,
-                f"{len(clean)} clean of {len(dry_runs)} scheduled dry runs ({GO_LIVE_MIN_DRY_RUNS} needed)"))
+    recent = (recent_dry_runs(dry_runs, sessions) if sessions is not None
+              else list(dry_runs)[-GO_LIVE_MIN_DRY_RUNS:])
+    bad = [f"{r.get('session', '?')}{' (no dry run)' if r.get('missing') else ''}" for r in recent if not r.get("clean")]
+    out.append(("live dry runs", len(recent) >= GO_LIVE_MIN_DRY_RUNS and not bad,
+                f"the last {GO_LIVE_MIN_DRY_RUNS} scheduled dry runs: {len(recent) - len(bad)} clean"
+                + (f"; not clean: {', '.join(bad)}" if bad else "")
+                + f" (all {GO_LIVE_MIN_DRY_RUNS} needed; {len(dry_runs)} in the log)"))
     ok, detail = sell_path if sell_path is not None else (False, "not checked")
     out.append(("sell path", ok, detail))
     if capital is not None:
