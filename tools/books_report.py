@@ -209,9 +209,8 @@ def daily(args: argparse.Namespace, books: Sequence[bk.Book]) -> int:
     if nifty is None or nifty.index[-1].date() < session:              # a local store lags: Yahoo's then
         fresh = nifty50({n: d.paper for n, d in days.items()})
         nifty = fresh if fresh is not None else nifty
-    expected = {n: float(v) for n, v in bk.read_register().set_index("book")["bt_sharpe"].items() if pd.notna(v)}
     try:
-        report = bk.build_daily(started, nifty, session, expected_sharpe=expected, vix=store_nifty(books, "INDIAVIX"))
+        report = bk.build_daily(started, nifty, session, vix=store_nifty(books, "INDIAVIX"))
     except Exception:                                     # noqa: BLE001 - never lose the books' reports
         logger.exception("daily summary for %s could not be built", session)
         if args.dry_run:
@@ -247,6 +246,7 @@ def weekly(args: argparse.Namespace, books: Sequence[bk.Book]) -> int:
 
     deployed_state = deployed.read_state() or {}
     golden_previous = json.loads(deployed_state.get(golden_gates.STATE_KEY) or "null")    # PF1: last week's gates
+    significance_previous = json.loads(deployed_state.get(bk.SIGNIFICANCE_STATE_KEY) or "null")   # PRV1: and HT1
     if deployed_state.get(bk.WEEKLY_STATE_KEY) == today.isoformat() and not (args.force or args.dry_run):
         logger.info("Saturday email for %s already sent", today)
         return 0
@@ -270,7 +270,7 @@ def weekly(args: argparse.Namespace, books: Sequence[bk.Book]) -> int:
     try:
         expected = {n: float(v) for n, v in register.set_index("book")["bt_sharpe"].items() if pd.notna(v)}
         email = bk.build_weekly(list(days.values()), benchmark, session, report, kept_on=today, expected_sharpe=expected,
-                                golden_previous=golden_previous,
+                                golden_previous=golden_previous, significance_previous=significance_previous,
                                 operations=operations)
     except Exception:                                     # noqa: BLE001 - never lose the books' reports
         logger.exception("Saturday summary could not be built: the comparison report and each book's on their own")
@@ -303,7 +303,8 @@ def weekly(args: argparse.Namespace, books: Sequence[bk.Book]) -> int:
         golden = (email or {}).get("golden")
         deployed.sync_state({bk.WEEKLY_STATE_KEY: today.isoformat(),
                              **({golden_gates.STATE_KEY: json.dumps({"date": today.isoformat(), "sig": golden["signature"]})}
-                                if golden else {})})
+                                if golden else {}),
+                             **({bk.SIGNIFICANCE_STATE_KEY: json.dumps(email["significance"])} if email else {})})
     logger.info("Saturday email %s", "sent" if sent else "NOT sent (check the SMTP secrets)")
     return 0 if sent and email else 1
 

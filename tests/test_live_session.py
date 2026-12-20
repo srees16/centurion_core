@@ -622,11 +622,87 @@ def test_each_sessions_orders_are_kept_for_good_with_the_limit_sent_and_kites_an
     assert len(LIVE_ORDERS_LOG_PREFIX + "2026-12-28") <= 64                       # the state table's key column
 
 
+def test_each_nights_fills_are_priced_by_kites_charges_api_and_kept_with_the_request():
+    """LX1 (U51): Zerodha's own charges for the night's filled orders, asked once in the order book's terms (the
+    quantity filled, at its average price) and kept, request beside answer, whatever Kite says."""
+    import json
+
+    from kite_connect.trading.live_session import LIVE_CHARGES_LOG_PREFIX, broker_charges
+
+    def order(**over):
+        return {"order_id": "1", "exchange": "NSE", "tradingsymbol": "INFY", "transaction_type": "BUY",
+                "variety": "amo", "product": "CNC", "order_type": "LIMIT", "quantity": 10, "filled_quantity": 10,
+                "average_price": 1001.5, "status": "COMPLETE", **over}
+
+    book = [order(), order(order_id="2", tradingsymbol="HFCL-BE", transaction_type="SELL", variety="regular",
+                           quantity=8, filled_quantity=6, average_price=80.0, status="CANCELLED"),
+            order(order_id="3", filled_quantity=0, status="REJECTED"), order(order_id="4", tradingsymbol="TCS")]
+    fills = [{"order_id": "1", "status": "FILLED", "quantity": 10},
+             {"order_id": "2", "status": "FILLED", "quantity": 4},               # 2 of the 6 sold were yours (HOLD1)
+             {"order_id": "3", "status": "REJECTED", "quantity": 0}, {"order_id": "9", "status": "FILLED", "quantity": 5}]
+
+    class Kite:
+        def __init__(self, answer):
+            self.answer, self.asked = answer, []
+
+        def get_virtual_contract_note(self, params):
+            self.asked.append(params)
+            if isinstance(self.answer, Exception):
+                raise self.answer
+            return self.answer(params)
+
+    def echo(params):
+        return [{"tradingsymbol": p["tradingsymbol"], "transaction_type": p["transaction_type"],
+                 "quantity": p["quantity"], "charges": {"total": 1.25}} for p in params]
+
+    kite = Kite(echo)
+    doc = broker_charges(kite, book, fills)
+    assert len(kite.asked) == 1 and json.loads(json.dumps(doc)) == doc
+    assert [(q["order_id"], q["tradingsymbol"], q["transaction_type"], q["variety"], q["quantity"], q["average_price"])
+            for q in doc["request"]] == [("1", "INFY", "BUY", "amo", 10, 1001.5), ("2", "HFCL-BE", "SELL", "regular", 6, 80.0)]
+    assert doc["answer"] == echo(doc["request"]) and "error" not in doc and "mismatch" not in doc
+    assert broker_charges(Kite(lambda ps: echo(ps)[::-1]), book, fills)["mismatch"] == ["1", "2"]
+    assert broker_charges(Kite(lambda ps: echo(ps)[:1]), book, fills)["error"].startswith("1 answers for 2 orders")
+    odd = broker_charges(Kite(lambda ps: [{"quantity": "ten"}, {}]), book, fills)        # another shape: kept, never raised
+    assert odd["error"].startswith("answer not checked") and odd["answer"] == [{"quantity": "ten"}, {}]
+    down = broker_charges(Kite(RuntimeError("Kite unreachable")), book, fills)
+    assert down["error"] == "RuntimeError: Kite unreachable" and down["request"] == doc["request"] and "answer" not in down
+    nothing = Kite(echo)
+    assert broker_charges(nothing, book, fills[2:3]) is None and broker_charges(nothing, None, fills) is None
+    assert nothing.asked == [] and len(LIVE_CHARGES_LOG_PREFIX + "2026-12-29") <= 64
+
+
+def test_the_nightly_reference_is_kept_per_session_and_never_rewritten():
+    """LX1 (U51): each night re-runs live's reference over the whole window; a store fix or RF1's new cost model
+    must not change what live was judged against, so each session's record is written once."""
+    import json
+    from types import SimpleNamespace
+
+    from kite_connect.trading.live_session import LIVE_REFERENCE_LOG_PREFIX, reference_log
+    from nse_engine.costs import COST_MODEL_VERSION
+
+    days = pd.to_datetime(["2026-12-28", "2026-12-29", "2026-12-30"])
+    trades = pd.DataFrame([{"date": days[1], "symbol": "INFY", "side": "BUY", "quantity": 10, "price": 1001.23456,
+                            "value_inr": 10_012.3456, "cost_inr": 12.5, "reason": "rebalance", "requested_quantity": 10}])
+    kept = reference_log(SimpleNamespace(returns=pd.Series([0.0, -0.002, 0.004], index=days), trades=trades), {},
+                         "679cbd0c", 300_000.0)
+    assert sorted(kept) == [LIVE_REFERENCE_LOG_PREFIX + d for d in ("2026-12-28", "2026-12-29", "2026-12-30")]
+    rec = json.loads(kept[LIVE_REFERENCE_LOG_PREFIX + "2026-12-29"])
+    assert (rec["return"], rec["config_hash"], rec["cost_model"], rec["capital"]) == (
+        -0.002, "679cbd0c", COST_MODEL_VERSION, 300_000.0)
+    assert rec["trades"] == [{"symbol": "INFY", "side": "BUY", "quantity": 10, "price": 1001.2346, "cost_inr": 12.5,
+                              "reason": "rebalance"}]
+    assert json.loads(kept[LIVE_REFERENCE_LOG_PREFIX + "2026-12-30"])["trades"] == []
+    rerun = SimpleNamespace(returns=pd.Series([0.0, -0.003, 0.005, 0.001], index=days.append(pd.DatetimeIndex(["2026-12-31"]))),
+                            trades=trades.iloc[:0])                              # the same window, re-priced
+    assert list(reference_log(rerun, kept, "679cbd0c", 300_000.0)) == [LIVE_REFERENCE_LOG_PREFIX + "2026-12-31"]
+
+
 def test_the_ladder_decides_every_night_with_or_without_a_gate(panel, monkeypatch):
     """The live G4 needs a reference backtest; when it cannot be made the ladder still decides, and holds."""
     from types import SimpleNamespace
 
-    from kite_connect.trading.live_session import ENV_LIVE_CAPITAL, _ladder_step
+    from kite_connect.trading.live_session import ENV_LIVE_CAPITAL, LIVE_REFERENCE_LOG_PREFIX, _ladder_step
     from nse_engine.config import EngineConfig
 
     monkeypatch.delenv(ENV_LIVE_CAPITAL, raising=False)
@@ -643,9 +719,14 @@ def test_the_ladder_decides_every_night_with_or_without_a_gate(panel, monkeypatc
     ex = SimpleNamespace(drawdown_decision=lambda day, equity: (None, None))
     ledger, marked = {"capital": 300_000.0}, {"equity": 302_500.0}
     dep = SimpleNamespace(reference_config=lambda: cfg, engine=cfg)
-    decision, gate, lstate = _ladder_step(ex, panel, panel, dep, ledger, {}, book, session, history, marked)
+    kept: dict = {}
+    decision, gate, lstate = _ladder_step(ex, panel, panel, dep, ledger, {}, book, session, history, marked, keep=kept)
     assert gate is not None and "model_reference" in gate and "gap_band" in gate
     assert lstate.since == session.date().isoformat() and decision is not None
+    assert sorted(kept) == [LIVE_REFERENCE_LOG_PREFIX + d.date().isoformat() for d in dates[-6:]]   # LX1: the reference kept
+    again: dict = {}
+    _ladder_step(ex, panel, panel, dep, ledger, kept, book, session, history, marked, keep=again)
+    assert again == {}                                                    # written once
 
     def no_reference():
         raise RuntimeError("no reference configuration")
@@ -655,3 +736,35 @@ def test_the_ladder_decides_every_night_with_or_without_a_gate(panel, monkeypatc
     assert no_gate is None and held is not None
     short, no_gate, _ = _ladder_step(ex, panel, panel, dep, ledger, {}, book, session, history.iloc[-2:], marked)
     assert no_gate is None and short is not None                          # under three sessions: nothing to compare
+
+
+def test_the_live_reference_funds_as_live_does(panel, monkeypatch):
+    """U45 / LN-T11: the reference the live book is judged on (G4, ramp, MON1's band) spends only the cash free
+    before each open, as live does (no same-open sale credit, SCT1); the model's reference beside it is unchanged."""
+    from types import SimpleNamespace
+
+    from kite_connect.trading.live_session import ENV_LIVE_CAPITAL, _ladder_step
+    from nse_engine import engine
+    from nse_engine.config import EngineConfig
+
+    monkeypatch.delenv(ENV_LIVE_CAPITAL, raising=False)
+    real, calls = engine.run_backtest, []
+
+    def spy(data, cfg, **kw):
+        calls.append((kw.get("fill_rule", "open"), kw.get("funding", "model")))
+        return real(data, cfg, **kw)
+
+    monkeypatch.setattr(engine, "run_backtest", spy)
+    dates = panel.dates
+    cfg = EngineConfig().replace(start=str(dates[300].date()), end=str(dates[-1].date()),
+                                 **{"universe.top_n_liquid": 40, "universe.min_history_days": 60,
+                                    "universe.liquidity_lookback_days": 40, "universe.min_median_value_inr": 0.0,
+                                    "universe.min_price_inr": 0.0})
+    history = pd.Series([300_000.0, 300_600.0, 299_900.0, 301_200.0, 302_000.0], index=dates[-6:-1])
+    empty = pd.DataFrame()
+    book = SimpleNamespace(read_fills=lambda since_epoch=True, strict=False: empty,
+                           read_sessions=lambda since_epoch=True, strict=False: empty)
+    _, gate, _ = _ladder_step(SimpleNamespace(drawdown_decision=lambda day, equity: (None, None)), panel, panel,
+                              SimpleNamespace(reference_config=lambda: cfg, engine=cfg), {"capital": 300_000.0}, {},
+                              book, dates[-1], history, {"equity": 302_500.0})
+    assert gate is not None and calls == [("live", "live"), ("open", "model")]

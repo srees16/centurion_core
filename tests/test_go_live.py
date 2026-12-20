@@ -179,6 +179,34 @@ def test_go_live_refuses_any_start_but_the_canary():
     assert "canary" not in dict((n, ok) for n, ok, _ in readiness({}, []))
 
 
+def test_go_live_needs_the_last_five_scheduled_dry_runs_clean_not_any_five(monkeypatch):
+    """DRY5 (owner's yes 28 Nov 2026): readiness counted clean runs anywhere in the 30-run log, so a missed login or a
+    broker-read failure in go-live week did not block it.  Now each of the last five NSE sessions needs a clean dry
+    run, and a session with none (no login, a crash) is not clean."""
+    from datetime import date
+
+    from kite_connect.trading import live_session as ls
+    from nse_engine.capital_ladder import last_sessions, readiness
+
+    def dry_runs_ok(log, sessions=None):
+        return {n: ok for n, ok, _ in readiness({}, log, sessions=sessions)}["live dry runs"]
+
+    week = last_sessions(date(2026, 12, 28))                   # the canary's first live session
+    assert week == ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"]   # 25 Dec a holiday
+    old = [{"session": f"2026-11-{d:02d}", "clean": True} for d in range(2, 27)]            # 25 clean, long ago
+    assert dry_runs_ok(old + [{"session": s, "clean": True} for s in week], week)
+    no_login = old + [{"session": s, "clean": True} for s in week if s != "2026-12-22"]
+    assert not dry_runs_ok(no_login, week)                     # the old rule: 29 clean of 29, ready
+    detail = {n: d for n, _, d in readiness({}, no_login, sessions=week)}["live dry runs"]
+    assert "2026-12-22 (no dry run)" in detail
+    alert = old + [{"session": s, "clean": s != "2026-12-23"} for s in week]
+    assert not dry_runs_ok(alert, week) and not dry_runs_ok(alert)   # the log's last five, without the calendar
+    assert ls._dry_run_sessions([], date(2026, 12, 28)) == week
+    monkeypatch.setattr("services.execution.carver_pipeline.last_completed_nse_session", lambda: date(2026, 12, 24))
+    assert ls._dry_run_sessions([]) == last_sessions(date(2026, 12, 24))      # 24 Dec's dry run not yet run
+    assert ls._dry_run_sessions([{"session": "2026-12-24"}]) == week           # once logged, it is one of the five
+
+
 # ---- a book no long-only account can hold
 @pytest.mark.parametrize("weights,why", [({"A": float("nan")}, "not finite"), ({"A": float("inf")}, "not finite"),
                                          ({"A": -0.01, "B": 0.5}, "negative"), ({"A": 0.7, "B": 0.4}, "above max_gross")])
@@ -206,11 +234,12 @@ class _StatusBook:
 
 
 def _go_live_state(**extra):
+    from kite_connect.trading.live_session import _dry_run_sessions
     from nse_engine.capital_ladder import DRY_RUNS_KEY, SELL_PATH_KEY
 
     sell = {"user_id": "AB1234", "ddpi_confirmed_on": "2026-11-02", "amo_status": "COMPLETE", "amo_side": "SELL",
             "gtt_status": "triggered", "gtt_order_status": "COMPLETE", "verified_at": "2026-11-03"}
-    return {DRY_RUNS_KEY: json.dumps([{"session": str(i), "clean": True} for i in range(5)]),
+    return {DRY_RUNS_KEY: json.dumps([{"session": s, "clean": True} for s in _dry_run_sessions([])]),   # the last five
             SELL_PATH_KEY: json.dumps(sell), **extra}
 
 

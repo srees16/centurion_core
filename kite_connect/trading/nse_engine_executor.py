@@ -277,8 +277,9 @@ def presence_gaps(view, cfg) -> List[str]:
 
 
 def warn_if_no_holiday_list(today=None) -> Optional[int]:
-    """Email the owner, about once a week (``once=True``), while NSE's holiday list for this year, or from 15 December
-    next year's, is missing from ``nse_engine.nse_calendar`` (tracker RB7); returns that year."""
+    """Email the owner, about once a week (``once=True``) and once for all the books (``shared=True``, PRV1), while
+    NSE's holiday list for this year, or from 15 December next year's, is missing from ``nse_engine.nse_calendar``
+    (tracker RB7); returns that year."""
     from nse_engine.nse_calendar import holiday_list_missing
     from services.notifications.alerts import WARNING, alert
 
@@ -287,7 +288,7 @@ def warn_if_no_holiday_list(today=None) -> Optional[int]:
         alert(WARNING, f"holiday_list:{year}", f"Centurion: NSE's {year} holiday list is missing",
               ["Add it to nse_engine/nse_calendar.py (HOLIDAYS and HOLIDAY_YEARS).",
                f"Until then every weekday of {year} counts as a trading day: a holiday reads as stale data, so no "
-               "orders are planned on it, and the market ribbon shows open."], once=True)
+               "orders are planned on it, and the market ribbon shows open."], once=True, shared=True)
     return year
 
 
@@ -710,10 +711,15 @@ class EngineExecutor:
         gaps = presence_gaps(view, cfg) if not replay and self._as_of_is_live(as_of) else []
         if gaps:                                          # LN-T19: still plan; the trends carry the gap
             plan.notes.append("data gap: " + "; ".join(gaps))
+            import zlib
+
             from services.notifications.alerts import WARNING, alert
 
-            alert(WARNING, f"data_gap:{as_of.date()}", "Centurion: index or sleeve prices missing", gaps,
-                  once=True)                              # once per session: backup runs re-plan it (LN-T34)
+            # Once per session (backup runs re-plan it, LN-T34) and per set of gaps, not once per book (PRV1): the
+            # books share one history, and the key names the gaps, since books differ in their sleeves.
+            same = f"{zlib.crc32('|'.join(sorted(gaps)).encode()):08x}"
+            alert(WARNING, f"data_gap:{as_of.date()}:{same}", "Centurion: index or sleeve prices missing", gaps,
+                  once=True, shared=True)
         # Last available close per symbol (forward-filled, as the engine marks equity)
         closes = view.close.ffill().iloc[-1] if len(view.close) else pd.Series(dtype=float)
         prices: Dict[str, float] = {}

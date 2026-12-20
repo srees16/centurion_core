@@ -191,6 +191,32 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  3. DECISIONS TAKEN (27 Sep)
 --------------------------------------------------------------------------------
+  U51  (20 Dec) LX1's four build calls (your "go with your recommendations"): (1) each fill's charges from Kite's
+       charges API every session, one contract-note PDF a month from you checked against them; (2) the nightly
+       reference's trades and returns kept per date, written once; (3) the audit on demand, and weekly merged into
+       the live email's gap-band line; (4) part A (the records) after your DRY5 merge, before 28 Dec 19:00; part B
+       (the audit) the first week of January.  Known limit: the fill test will likely pass (overnight orders fill
+       in the opening auction at the official open, and the model charges 5 bp of slippage); unfilled buys, stops
+       gapping through and missed sessions are reported, not gated, and the return test cannot see 1.5% a year in
+       60 sessions: LX1 at the canary rules out a gross execution fault, it does not certify the budget.  -> LX1
+  U50  (18 Dec) The guard review's calls (PRV1; your "yes, go with your recommendations after the freeze ends"):
+       keep every rare and costly guard; market-wide alerts email once, not once per book; the holiday-list
+       lesson; four email trims (RA1's line, the nightly's trial objective, the quiet-week promotion line, HT1's
+       line unless it changed); BM1 merged into SZ2; and from now on a new email line replaces or merges an
+       existing one, so the first screen does not grow.  PF1, the process freeze, ended.  -> PRV1
+  U49  (18 Dec) RET1's four calls (your "go with your recommendations, then pre-register RET1", each checked for
+       value first): (1) U46's R1-R3 as fixed (5.0% false retirement in 5 years with the edge intact; the most
+       protection inside the bar: 30% of negative edges retired, 20% without R3; R3 pays if a negative edge is at
+       least ~15% as likely as an intact one); (2) Rule D's bands extended to 1,260 sessions (else it falls silent
+       after 3 years live); (3) the refit switches only past Hansen's SPA margin at 5%, recomputed each year (0.297
+       on 2007-24, refining the 0.370 best-of-31 test: as valid, more power); no margin of 0.20 or more would have
+       switched in R4b's 18 years, so the refit is insurance, not a source of gains; (4) counting: none unless a
+       switch brings a configuration new to the matrix.  Pre-registered: plan 5cm (18 Dec 08:48 IST).  -> RET1
+  U48  (16 Dec) LX1's return budget stays 1.5% a year (your call, on Claude's recommendation).  The live reference
+       funds as live since 16 Dec (LX1R), so FND1's 0.30 pt no longer sits inside the budget: all of it is for
+       execution.  Why: the budget is 15% of the edge for execution drag, and the funding delay is modelled now,
+       not drag; over 60 sessions the return test cannot tell 1.2% from 1.5% anyway.  Plan: LX1 amendment, note
+       of 16 Dec 21:47 IST, before the first live session.                                          -> LX1
   U47  (15 Dec) The 2026 cost rates go in as cost model 5 inside RF1's January re-baseline, not before go-live (your
        yes, on Claude's recommendation, correcting its own "before 21 Dec").  Why: a new version re-runs every
        configuration on the validation window (PBO, deflated Sharpe and the scorecards read only the current
@@ -344,6 +370,15 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  4. NEEDS YOU [!]
 --------------------------------------------------------------------------------
+ >>> DRY5 (built 20 Dec): merge it to main before Mon 21 Dec 19:00, so the dry runs of 21-24 Dec run the build
+     that goes live.  Then log in to Kite every day 21-24 Dec: go-live on 28 Dec needs clean dry runs on 18, 21,
+     22, 23 and 24 Dec, and a night with no login now counts as not clean (CENTURION_GO_LIVE_OVERRIDE=true
+     overrides, your call).  18 Dec's is in, clean.
+ >>> LX1 part A (built 20 Dec, uncommitted, on top of #366): review and merge before Mon 28 Dec 19:00, so the first
+     live session keeps Kite's charges for its fills and the reference it is judged on (entry 20 Dec LX1 part A).
+ >>> LX1 (U51): from January, one Zerodha contract-note PDF a month into the gitignored research_inbox, checked
+     against Kite's charges API.
+ >>> DONE 16 Dec: LX1's return budget stays 1.5% a year (U48, your call).
  >>> MON 30 NOV - YOUR ACTIONS (a trading day; SCT1 day 1).  DONE: 09:00 Kite login; LIQUIDCASE bought (18 at
      117.17); first option-chain snapshot 11:04 (OX1, run started by hand at your ask: 295 contracts, all but 2
      two-sided, 0.06 MB).  GitHub started none of the other three: fix OX1S (section 8) merged; checked 1 Dec:
@@ -1045,7 +1080,7 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              Trials from February, after January's queue.  Its pre-registration reports the long and short
              legs separately, in rising and falling markets (your yes 11 Dec), as TF1's does.
                                                          Prompt: do NS1 data check (after 15 Dec)
-[ ] P2  STK1 Stream table (your yes 11 Dec, U44; desk, no trial, after RA1).  Every recorded stream's walk-forward
+[x] P2  STK1 DONE 18 Dec (entry 18 Dec STK1).  Was: Stream table (your yes 11 Dec, U44; desk, no trial, after RA1).  Every recorded stream's walk-forward
              return series in one table: the core books as run, gilts, MCX-B, the metals sleeve, A1/A1G.  For
              each: live-like Sharpe; correlations over the whole period and in stress periods (NIFTY drawdowns
              past 10%: 2008, 2011, 2015-16, 2020); the shrunk maximum Sharpe of the set (max_sharpe.py's lower
@@ -1058,8 +1093,11 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              to <= 5% in 5 years; the refit's switching margin from the K5 grid's near-ties; how the protocol
              counts the refit (one core trial or none).  Then pre-register the retirement rule and the refit
              procedure (python -m tools.prereg new --body <file> --write).  Wiring R1-R3 into the nightly checks
-             is a new check: after PF1 (Sat 19 Dec).
-                                                                       Prompt: do RET1 (after 15 Dec)
+             is a new check: after PF1 (Sat 19 Dec).  Measured and pre-registered 18 Dec (plan 5cm, U49, entry 18
+             Dec RET1).  Left, after PF1, with tests: mc_bands.HORIZONS + 1008, 1260 and a rebuilt
+             config/mc_bands.json (existing horizons unchanged, checked); R1-R3 in the live session's ladder step
+             and its email; the refit procedure inside RF1 in January.
+                                                                       Prompt: do RET1 wiring (after 19 Dec)
 [ ] P2  TF1  Long-short trend on index futures (your yes 11 Dec to short-capable designs, U44; trials from
              February).  The trend version that can diversify the core: NIFTY and BANK NIFTY futures, long or
              short on their own trend, judged as an overlay by the diversifier gate on crash-period payoff and
@@ -1286,9 +1324,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              legacy analysis pages), the screener's read routes, the runner's legacy pipeline, the paper trader's
              yfinance trailing stop and poll.
                                                                                         Prompt: do TS2 (after 19 Dec)
-[~] P2  PL-14 First fixtures DONE 27 Nov (section 8; L-COST-NOTES guarded).  Left, with LX1 after PF1 (19 Dec): parse
-             each live fill's contract note and flag drift over a threshold.  After RA1, with L-RATES-2026: DP at Rs
-             15.34 once per stock and day (the model charges Rs 15.93 per sell fill).
+[~] P2  PL-14 First fixtures DONE 27 Nov (section 8; L-COST-NOTES guarded).  Each live fill's charges from Kite's
+             charges API, kept per session: BUILT 20 Dec (entry 20 Dec LX1 part A).  Left, with LX1's part B: one
+             contract-note PDF a month from you checked against them, drift over a threshold flagged.  After RA1,
+             with L-RATES-2026: DP at Rs 15.34 once per stock and day (the model charges Rs 15.93 per sell fill).
                                                                                                        Prompt: do LX1
 [ ] P1  LX1  Canary execution audit (your yes 27 Nov to the paper review's gap 1).  RULE FIXED 27 Nov 19:53 IST,
              before the first live session (plan 5at, LX1 amendment; your answers): live may trail its live-rules
@@ -1297,21 +1336,21 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              the model's cost by more than 8 bp a fill with t >= 2 (WATCH below t 2); reported beside it: unfilled
              and at-limit buys against LN-T21's 1.6% and 9.4%, stop fills, rejections, missed sessions, each night's
              orders matched to the reference's; on a fail, hold at Rs 3L and fix, no step up, no return to dry
-             runs.  TO BUILD after PF1 (Sat 19 Dec), run over the canary's stored fills from its first session: the
-             fill test, the order match and the return test, with PL-14's contract notes.  After RA1: funding=live in
-             the live reference (it funds as the model today).  Records: each session's planned and sent orders, with
-             the limit sent and Kite's answer, are kept from the first live session (LX1A, 28 Nov); Claude reads
-             live_orders_log:<date> the morning after it.
-                                                                                        Prompt: do LX1 (after 19 Dec)
-[ ] P1  DRY5 Go-live dry-run rule: the last 5 scheduled dry runs all clean, not any 5 of the 30 the log keeps (your
-             yes 28 Nov; build Mon 21 Dec, deployed before that night's 19:00 dry run, so the dry runs of 21-24 Dec
-             run the build that goes live on 28 Dec, U45).  Today: 25 clean of
-             30, all in a row since LN-T35 (16 Oct); the 5 not clean, 9-15 Oct, came before it (0 orders, 1 alert
-             each).  Why: capital_ladder.readiness counts clean runs anywhere in the log, so a login or broker-read
-             failure in go-live week would not block it; the first real session still stops on its own failures, so
-             a weaker signal, not a safety hole.  Decide at build: whether a session with no dry run (no login)
-             counts as not clean.  Test in tests/test_go_live.py.
-                                                                                       Prompt: do DRY5 (after 19 Dec)
+             runs.  The live reference funds as live since 16 Dec (entry 16 Dec LX1R).  Records: each session's
+             planned and sent orders, with the limit sent and Kite's answer, are kept from the first live session
+             (LX1A, 28 Nov); each order's outcome, fill price, impact against the official open and model cost in
+             the live book's fills; Claude reads live_orders_log:<date> the morning after it.  Your calls 20 Dec
+             (U51): PART A BUILT 20 Dec (entry 20 Dec LX1 part A; merge before 28 Dec 19:00): each session asks
+             Kite's charges API (/charges/orders, Zerodha's own reckoning) for the night's filled orders and keeps
+             it (live_charges_log:<date>); the nightly reference's trades and returns are kept per date, written
+             once (live_reference_log:<date>), so January's RF1 re-baseline cannot rewrite what live is judged
+             against.  PART B, first week of January on the first real fills:
+             the audit (fill test, the reported counts, the order match, the return test, progress to 60 sessions
+             and 150 fills), on demand, and once a week merged into the live email's gap-band line (U50).
+                                                      Prompt: do LX1 part B (first week of January, on real fills)
+[x] P1  DRY5 Built 20 Dec (entry 20 Dec DRY5; your "start DRY5"): go-live needs a clean dry run on each of the
+             last 5 NSE sessions, and a session with no dry run (no login, a crash) is not clean.  Merge before Mon
+             21 Dec 19:00 (section 4).  Was: readiness counted clean runs anywhere in the 30-run log.
 [ ] P2  RGM1 Regime research: a better switch between aggressive and defensive, Sharpe up in neutral and risk-off
              (your objective 28 Nov; the book earns its excess only in risk-on, 1.02, against neutral -0.18 and
              risk-off -0.96, live-like 2008-25; NIFTY TRI made 14.4% a year on risk-off days).  Family regime (new,
@@ -1374,13 +1413,9 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              drawdown 8.2% against the 5.8% G4 shows; A1 no spread in 32 sessions (26 Oct: no net credit; 8 Nov: no
              eligible strike), so the a1 book's +12.4% is the core's.
                                                                                                       Prompt: do SLG1
-[ ] P2  BM1  After PF1 (Sat 19 Dec), your yes 27 Nov: every book's report (the daily and Saturday emails, the
-             scorecard) shows NIFTY 500 beside NIFTY 50 over the book's own window, so a style lag is not read as
-             failure (27 Nov: every stock book trailed NIFTY 500 by 2-9 points over 1-2.5 months, a large-cap
-             rally).  The store holds NIFTY 500's price index only: until a TRI source is added, price plus an
-             assumed dividend yield, labelled as such (as bond_stream.nifty_tri does before NIFTY 50's
-             TRI).  Reporting only: the gates still read NIFTY 50 TRI.
-                                                                                                       Prompt: do BM1
+[x] P2  BM1  Merged into SZ2 20 Dec (PRV1, U50): one size-matched benchmark beside NIFTY 50, not two.  NIFTY 500
+             is mostly large caps; SZ1 found the books move with small caps (R2 0.74).  Was: NIFTY 500 beside
+             NIFTY 50 in every book's report, so a style lag is not read as failure.
 [x] P2  PL-PLAN Built 16 Nov (section 8, PLB).  Was: plan PL-10 (data catalogue), PL-11 (nightly
              store check), PL-16 (weekly incident list) and PL-17 (loop health numbers): order, scope,
              what each reads, effort; nothing built before your approval by id.
@@ -1396,8 +1431,9 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 [ ] P2  SZ2  After PF1 (Sat 19 Dec), your yes 20 Nov: the nightly and Saturday emails show each book's alpha
              against a size-matched benchmark (Nifty Smallcap 250 or the engine's own equal-weight universe) beside
              NIFTY 50.  Why: SZ1 found the books move with small caps (R2 0.74) and hardly with NIFTY 50 (0.08), so
-             "alpha against NIFTY 50" mixes segment luck with skill.  A report change: waits for the PRV1 review.
-                                                              Prompt: do SZ2
+             "alpha against NIFTY 50" mixes segment luck with skill.  PRV1 (20 Dec, U50): BM1 merged in, so the
+             scorecard shows it too; reporting only, the gates still read NIFTY 50 TRI; at build, name the email
+             line it replaces (a new line replaces or merges one).            Prompt: do SZ2
 [ ] P2  EM4  After PF1 (Sat 19 Dec), your yes 10 Dec: the nightly email's expected move in rupees for each book from
              the book's own realised volatility, not NIFTY's VIX move times its paper beta (EM1,
              books.expected_move_line).  Why: the books hardly move with NIFTY 50 (daily correlation 0.27 down to
@@ -1428,11 +1464,9 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              (January); only if S1 raises Sharpe on the core, one pre-registered guarded-leverage trial (the closed
              leverage family reopens, counted; leverage costs ~4.4% of NAV a year, L7).
                                                            Prompt: do GTR10
-[ ] P1  PRV1 Sat 19 Dec: the guard review (your call 16 Nov, PF1).  For each guard and report block: did it fire, did
-             anyone act, what would its failure cost.  Keep the rare and costly ones even when silent (order path,
-             kill switch, Rule D, funding gate, the drills of PF1); merge or retire the silent, cheap and unread.
-             The Saturday email's first screen holds what needs action (you read all of it, the top first).
-             Bring the counts from the ops report's loop health and the drill results.   Prompt: do PRV1
+[x] P1  PRV1 DONE 20 Dec (review 18 Dec, your yes the same day, built after PF1 ended; U50, entry 20 Dec PRV1).
+             Every rare and costly guard kept; market-wide alerts email once, not once per book; lesson L-LNT31
+             (the holiday list); four email trims; BM1 merged into SZ2; a new email line replaces or merges one.
 [x] P2  GTR6 Built 16 Nov (your "do GTR6", ahead of RA1 under the freeze's alert-only exception; entry GTR7).
 [ ] P3  MON1-IC After PF1 (Sat 19 Dec), your decision 24 Nov (Claude's recommendation): the live monitor reads the rank
              IC at 24-36 months, information only, with no REVIEW flag at 12 months (there it flags a healthy
@@ -1917,6 +1951,128 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+20 Dec  LX1  Part A, the canary's records (U51; your "merged, start LX1 part A"; uncommitted, on top of #366).
+             Built: each recorded session asks Kite's charges API (/charges/orders, kiteconnect's
+             get_virtual_contract_note) once for the night's filled orders, the engine's and the stop sales, in
+             the order book's terms (quantity filled, average price), and keeps request and answer under
+             live_charges_log:<session date>, written with the ledger; a failed call, a short answer or one in
+             another shape is kept with its error and never stops a session.  Kite's answer leaves out DP.  The
+             nightly live reference's return and trades for each session are kept under
+             live_reference_log:<session date>, written once by the first night that covers it, with its config
+             hash, cost model and capital, so RF1's cost model 5 cannot rewrite what live is judged against.  No
+             email line (U50).  Also: tools.game_day's simulated Kite answers the charges call, and its alert stub
+             takes PRV1's shared= argument (a replay of recent dates would have raised).  Tests:
+             tests/test_live_session.py, two new and the ladder test extended; drills: six, each breaks its test.
+             Checks: the game-day faults replay (2 May-15 Jul 2024) gives 18 Dec's result and sessions CSV byte
+             for byte; 82 of 82 orders filled on a night the session ran were priced, no errors or mismatches;
+             the 6 rows not priced are 5 corporate actions (no order) and 1 sale adopted after the broker-down
+             day (its order had left Kite's order book); 52 reference records, one per session, each written
+             once.  Fast suite on the core install 1,286 passed, 106 skipped, none failed; ruff: new findings
+             style only.  Not checked: Kite's real answer, first asked on 29 Dec night for 28 Dec's orders (an
+             AMO's variety "amo" in the request is untried against Kite); your yes 20 Dec to a read-only probe on
+             Mon 21 Dec after your login, pricing SCT1's two filled orders (one "amo", one "regular").
+             Limitation: a missed session's fills get no charges record; the month's contract note covers them.
+20 Dec  PRV1 The guard review and its changes (review 18 Dec; your yes 18 Dec, built 20 Dec after PF1 ended; U50;
+             in PR #366).  Evidence, 16 Nov to 18 Dec: no failed run on main of about 570 (nightly 131, heartbeat
+             48, keep-alive 41); one alert in real use, NSE's 2027 holiday list on 15 Dec, sent once per book (its
+             key in all seven books' alert histories, saved only after a send); two misses, both found by you, not
+             by a guard (the 09:00 login reminder 23 Nov, the chain recorder's crons 30 Nov), each guarded since;
+             the game day's fault drill re-run 18 Dec on that day's live code: 11 of 11 checks, its record
+             byte-identical to 16 Nov's; lessons 47 of 54 guarded, no recurrence.  Kept: every rare and costly
+             guard (order path, the x50 cap, rerun, kill switch, Rule D, live alerts, G4, drawdown rule, MCA1,
+             funding gate, heartbeat and dead man's switch, rescue, store doctor and guards, CI twice, the
+             process-loop tests).  Built: (1) alerts.alert(shared=True): a market event is checked against the
+             deployed book's alert history whichever book runs; the holiday list and data_gap use it (data_gap
+             keyed by its gaps, since books differ in sleeves).  (2) Lesson L-LNT31 on test_live_executor's
+             holiday-list test, mapped in ops_report.INCIDENT_LESSONS (55 lessons, 48 guarded).  (3) The nightly
+             drops RA1's line (decided 15 Dec) and the trial books' objective paragraph (the same every night; the
+             forward gate stays in the Saturday footer); the Saturday email drops RA1's line and, in a quiet week,
+             the promotion line (the Forward gate column and the comparison below carry it), and shows HT1's
+             statistics only in a week their reading changes (state key significance_last, as the golden gates
+             do).  BM1 merged into SZ2.  Tests: tests/test_paper_book.py, two (a market alert once for all the
+             books; the emails say what changed), and test_live_executor's holiday-list test now checks the shared
+             history; drills: each fix undone fails its test, 4 of 4.  Checks: fast suite on the core install 1,283
+             passed, 106 skipped, none failed; ruff findings unchanged on the changed files.  Not checked: the seven
+             emails of 15 Dec in your inbox, and a real shared alert, which waits for the next market event.
+             Asked, kept as is until you say: which Saturday sections below the top table you read.
+20 Dec  DRY5 Go-live reads the last five scheduled dry runs, not any five (your yes 28 Nov; your "start DRY5";
+             in PR #366).  Was: capital_ladder.readiness counted clean records anywhere in the 30-run log, and a
+             night with no dry run leaves no record, so a missed login or broker-read failure in go-live week did
+             not block go-live.  Decided at build (the item's open question; time-critical, so decided and stated,
+             yours to reverse): a session with no dry run counts as not clean, since those nights are what the rule
+             is for; CENTURION_GO_LIVE_OVERRIDE=true still overrides.  Built: capital_ladder.last_sessions (the
+             NSE sessions before a date) and recent_dry_runs; readiness(sessions=...); live_session._dry_run_sessions
+             gives the first real session and the web page the same five (the five before the session the next
+             live run decides).  For 28 Dec: 18, 21, 22, 23 and 24 Dec (25 Dec a holiday).  Real log (read-only, 20
+             Dec): every NSE session since 20 Nov has a record, all clean; today's five (14-18 Dec) clean; 28 Dec's
+             waits on 21-24 Dec.  Test: tests/test_go_live.py, one (and the status tests' fixture now uses the real
+             last five sessions); drills: any-five-clean and a skipped missing session each fail it.  Checks: fast
+             suite on the core install 1,284 passed, 106 skipped, none failed; ruff: new findings style only
+             (typing's List and Dict, as the files use).  Not checked: a live go-live run, which first runs on 28
+             Dec.  Limitation: a special session (Muhurat, a Saturday Budget) counts as scheduled; none falls before
+             28 Dec.
+18 Dec  STK1 Stream table (U44; your "start STK1"; desk, no trial, recorded series only, no repo code, scratch script
+             deleted).  Daily excess over 6.5%, 2008-25, 4,458 sessions.  The deployed core as run (R4b walk-forward,
+             D2's haircut, idle cash 0) split by its recorded weights: core 0.43 (vol 11.0%) = stocks leg 0.28 (9.6%,
+             trading costs all in it) + metal sleeve 0.37 (5.4%, 28.8% of the book on average; correlation with the
+             stocks leg -0.01).  Other streams (recorded backtests, not walk-forward: live-like would be lower): gilts
+             0.01 (5.3%), MCX-B 0.25 (18.8%), A1G at A1C's 10% cap 0.65 on its own, +0.2% a year to the book (core
+             0.426 -> 0.441; its series is marked on 991 of 4,706 days, so its volatility may read low); e4 as run
+             0.83 on 2017-25, the deployed core the same 0.83 there.  Correlations with the stocks leg, daily /
+             monthly / weekly in the 107 stress weeks (NIFTY 50 more than 10% below its peak: 2008, 2011, 2015-16,
+             2020): metal sleeve -0.01 / -0.04 / 0.15, gilts 0.04 / -0.08 / 0.10, MCX-B 0.03 / -0.12 / 0.02, A1G -0.04
+             / -0.05 / -0.01; NIFTY itself 0.48 weekly, 0.39 in stress.  So the diversifiers diversify, in stress too;
+             they lack Sharpe at the 6.5% hurdle.  How far stacking what exists goes: the best long-only weights
+             in-sample reach 0.51 (stocks 0.27, metal sleeve 0.62, MCX-B 0.11, gilts 0), all of it in 2008-16 (core
+             0.00 -> 0.21) and none in 2017-25 (0.83 both); that is re-weighting the core's own sleeve (GTS1: no
+             tuning), and the shrunk lower bound (max_sharpe.py, monthly, 216 months, 4 streams) is 0.18, ridge
+             ceiling 0.18: the data cannot confirm any lift over the core.  GTR5's fixed 0.5 / 0.25 / 0.25 on the
+             walk-forward core: monthly 0.44 against 0.38.  Stacking what exists cannot reach 0.7.  A new stream must
+             show, live-like after costs, to take the book from 0.43 to 0.70: Sharpe 0.56 at correlation 0, 0.63 at
+             0.2, 0.68 at 0.4 (U44's bar holds); from the in-sample stack's 0.51, 0.48 / 0.57 / 0.64; its stress-week
+             correlation no higher.  Pointer for TF1 and NS1: the core earns nothing in 2008-16-type markets (0.00)
+             and 0.83 in 2017-25; a stream strong in that era helps most.  Fixed on the way: GOLDBEES's 1:100 split on
+             19 Dec 2019 reads -99% from the store's prev_close.
+18 Dec  RET1 Edge governance measured and pre-registered (U46; your "keep 1.5%, then start RET1" and "go with your
+             recommendations, then pre-register RET1"; desk, no trial, read-only; plan 5cm, 08:48 IST; decision U49;
+             scratch scripts deleted).  Checked before pre-registering: R3 against a negative edge (excess Sharpe
+             -0.43): retired in 5 years 30.2% with R3, 20.3% without; book-years lost per 5 years, intact 0.089
+             against 0.060 without R3, negative edge 0.556 avoided against 0.385; Hansen's SPA margin 0.297 at 5% (13
+             of 31 points not clearly worse; the pick's SE 0.073); R4b's refits at margins 0.20-0.37: 0 switches.
+             Retirement rules, on 4,000 five-year block-bootstrap paths (block 20) of the deployed honest base (R4b
+             with D2's haircut, 2008-25, 4,458 sessions, excess Sharpe 0.43), Rule D as live runs it (5th percentile,
+             60 sessions), Claude's reading of U46: R1 a second Rule D trip within 756 sessions of the first; after a
+             trip the paper record restarts and clears at 60+ sessions when not below the floor, R2 if not cleared in
+             250; R3 two year-ends running below the 10th percentile of the 252-session band. Retired within 5 years
+             (R1 / R2 / R3): intact edge 5.0% (1.9 / 0.2 / 2.9), half edge 8.4%, no edge 12.7%; within 3 years 2.8 /
+             4.6 / 7.1%.  At this Sharpe nothing does much better: the best possible 5-year test at 5% false
+             retirement catches a dead edge 25% of the time (3 years 18%).  Alternatives: R3 at the 5th percentile 3.2
+             / 8.6%; a trailing 3-year R3 below the 2nd percentile 5.7 / 16.6% (the same trade-off); no R3 2.5 /
+             7.3%.  Found: the bands stop at 756 sessions, so Rule D reads "not breached" after 3 years live; extended
+             to 1,260 the odds barely move (5.0 / 13.0%).  An intact book is stepped down by Rule D 0.2 times in 5
+             years. Refit margin, from R4b's last fold (2007-24, 32 grid points, daily returns of the stored runs;
+             Sharpe matches is_metric exactly): the incumbent's grid twin bd79bf28 (deployed rules; differs only in
+             two data flags) 0.849 against the pick 2d64ba4c (the candidate) 0.873, +0.024, correlation 0.977.  Under
+             a centred block bootstrap (2,000), the best of the other 31 beats an equal incumbent by 0.370 with 5%
+             odds (0.315 at 10%; one pair alone 0.126).  R4b's 18 yearly refits switched 7 times with no margin, 2 at
+             0.10, 1 at 0.15.  Counting: the refit's training runs sit on the anchored window, outside the core matrix
+             (2013-25), as R4b's 594 did; keeping the incumbent counts nothing; switching counts one core trial unless
+             the pick is already among the 61 (2 of the 32 are: 2d64ba4c, bd79bf28).
+16 Dec  LX1R The live reference funds as live (U45's item; your "yes, start with the live reference funding as live";
+             uncommitted: kite_connect/trading/live_session.py, tests/test_live_session.py).  The reference the live
+             book is judged on (G4, the ladder's ramp checks, MON1's gap band; LX1's return test when built) ran with
+             live's order rules but the model's funding: it spent a sale's proceeds at the same open, which Zerodha
+             refuses (SCT1, 3 Dec; live plans with LIVE_SELL_PROCEEDS_CREDIT 0.0).  Now run_backtest(...,
+             fill_rule="live", funding="live") in _ladder_step; the model reference beside it, for information,
+             unchanged.  Deployed book at Rs 3L, live reference both ways: 18 Sep-10 Dec Rs 3,21,596 against
+             3,23,380 (-0.6% in 57 sessions, about -1 bp a day: a third of G4's -3 bp gap limit and ~40% of MON1's
+             60-session band, -1.55%, that the old reference would have charged to the canary); 2024-25 CAGR -0.34
+             pt, Sharpe +0.01; 2017-25 -0.08 pt, Sharpe +0.02; the two references differ by ~1% a year tracking error.
+             The dry runs never reach it (the ladder runs on recorded real sessions only): it first runs on the
+             live book's third session, about Wed 30 Dec; if it ever raised, the ladder holds.  Regression test
+             test_the_live_reference_funds_as_live_does (fails with the old call); live, cost and executor tests
+             pass; ruff unchanged.  LX1's 1.5% return budget, set with FND1's 0.30 pt inside it "because the
+             reference funds as the model": kept at 1.5% (U48, your call 16 Dec; plan note in the LX1 amendment).
 15 Dec  CK1  Health checklist, third run, before D3 (docs/centurion_checklist.md; your "run the store guards and CK1
              health check"; read-only): 34 of 44 pass, 8 partial, 1 fail, 1 not yet due.  Store guards (tools.guards):
              10 of 10, 462 s; store doctor: no missing or extra sessions, weekend and short sessions all in the
