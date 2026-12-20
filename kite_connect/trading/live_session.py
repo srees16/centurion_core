@@ -868,8 +868,9 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
             mc = cl.mc_breach_streak(_equity_and_flows(pb.read_snapshots())[0], mc_bands.load(), "deployed")
         except Exception as exc:                          # noqa: BLE001 - then not checked, and said so
             logger.warning("rule D on the paper book unavailable: %s", exc)
-        checks = cl.readiness(pgate, json.loads(state.get(cl.DRY_RUNS_KEY) or "[]"), source=source,
-                              sell_path=sell_path, capital=ledger["capital"], mc=mc)
+        dry_log = json.loads(state.get(cl.DRY_RUNS_KEY) or "[]")
+        checks = cl.readiness(pgate, dry_log, source=source, sell_path=sell_path, capital=ledger["capital"], mc=mc,
+                              sessions=_dry_run_sessions(dry_log, pd.Timestamp(as_of).date() if as_of is not None else None))
         missing = [f"{n}: {d}" for n, ok, d in checks if not ok]
         if cl.rung_of(ledger["capital"]) is None:
             raise RuntimeError(f"live capital {ledger['capital']:,.0f} is not a ladder rung "
@@ -1484,6 +1485,23 @@ def _equity_and_flows(snaps: Optional[pd.DataFrame]) -> Tuple[pd.Series, pd.Seri
     return eq, flows
 
 
+def _dry_run_sessions(dry_log: List[dict], tonight=None) -> List[str]:
+    """DRY5: the scheduled sessions whose dry runs go-live reads, the five before the session the next live run
+    decides: ``tonight`` when given, else the last completed one, or the one after it once its dry run is logged.
+    The session and the web page share it, so the page cannot call ready what the session would refuse."""
+    from datetime import timedelta
+
+    from nse_engine import capital_ladder as cl
+    from services.execution.carver_pipeline import last_completed_nse_session
+
+    day = tonight
+    if day is None:
+        day = last_completed_nse_session()
+        if any(r.get("session") == day.isoformat() for r in dry_log):
+            day += timedelta(days=1)
+    return cl.last_sessions(day)
+
+
 def go_live_status(book=None, paper_book=None, trial_gates: Optional[Dict[str, dict]] = None) -> Dict[str, Any]:
     """What stands between the book and its first real session, and where it stands on the ladder once live.  Read
     only, for the web page: the same checks the first real session runs (``capital_ladder.readiness``), so the page
@@ -1505,8 +1523,9 @@ def go_live_status(book=None, paper_book=None, trial_gates: Optional[Dict[str, d
     record = json.loads(state.get(cl.SELL_PATH_KEY) or "null")
     sell_path = cl.sell_path_check(record, (record or {}).get("user_id"))
     capital = os.environ.get(ENV_LIVE_CAPITAL)
-    checks = cl.readiness(gate, json.loads(state.get(cl.DRY_RUNS_KEY) or "[]"), source=source, sell_path=sell_path,
-                          capital=float(capital) if capital else None)
+    dry_log = json.loads(state.get(cl.DRY_RUNS_KEY) or "[]")
+    checks = cl.readiness(gate, dry_log, source=source, sell_path=sell_path,
+                          capital=float(capital) if capital else None, sessions=_dry_run_sessions(dry_log))
     ladder = None
     if state.get(cl.STATE_KEY):
         lstate = cl.LadderState.load(state[cl.STATE_KEY], 0.0, "")
@@ -1603,9 +1622,11 @@ def _ladder_step(ex, data, view, dep, ledger: dict, state: Dict[str, str], book,
     configuration, ``capital_ladder.config_since``) with a backtest of that
     configuration that fills as live's orders do (``fill_rule="live"``,
     tracker LN-T21; G4ref, the owner's call of 10 Oct 2026, before the first
-    live session); the model's fills at the open are scored beside it, for
-    information only (``gate["model_reference"]``).  Drawdown and the kill
-    criteria still read the whole book.
+    live session) and funds as live does (``funding="live"``, LN-T11: a sale
+    funds the next session's buys, never the same open's; SCT1, U45); the
+    model's fills at the open are scored beside it, for information only
+    (``gate["model_reference"]``).  Drawdown and the kill criteria still read
+    the whole book.
     """
     from nse_engine import capital_ladder as cl
     from nse_engine import paper_gate as pg
@@ -1620,7 +1641,7 @@ def _ladder_step(ex, data, view, dep, ledger: dict, state: Dict[str, str], book,
                                                  end=session.date().isoformat(),
                                                  initial_capital=float(ledger["capital"]))
             fills, sessions = _book_read(book, "read_fills", strict), _book_read(book, "read_sessions", strict)
-            ref = run_backtest(data, cfg, record=False, tag="live-reference", fill_rule="live")
+            ref = run_backtest(data, cfg, record=False, tag="live-reference", fill_rule="live", funding="live")
             gate = pg.evaluate(window, ref.returns, fills=fills, reference_trades=ref.trades, sessions=sessions)
             model = run_backtest(data, cfg, record=False, tag="live-reference")
             gate["model_reference"] = pg.one_line(pg.evaluate(window, model.returns, fills=fills,

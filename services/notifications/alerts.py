@@ -15,7 +15,11 @@ A ``key`` alerts at most once per IST day: the keys sent lately live in the
 book's Neon state, so the backup runs do not repeat them (without Neon, every
 call sends; an unreadable history sends rather than risks a missed alert).
 ``once=True`` holds a key back while it is in that history (``KEEP_DAYS``),
-for an event that should email once, not once a day.
+for an event that should email once, not once a day.  ``shared=True`` is for
+an event of the market, not of a book (a missing holiday list, a missing
+index close): its history is the deployed book's, read by every book's run
+and the live session alike, so the event emails once, not once per book
+(PRV1, 18 Dec 2026: 15 Dec's holiday-list alert went out seven times).
 Delivery is best effort: a failure is logged, never raised.  Email only, to
 the owner (``NotificationManager``'s default recipient); a push channel is
 deferred (tracker AL6).
@@ -58,12 +62,19 @@ def _run_link() -> str:
     return f"{server}/{repo}/actions/runs/{run}" if server and repo and run else ""
 
 
-def _history() -> Tuple[Optional[object], Dict[str, str]]:
-    """(the book's Neon store or None, {key: IST date}) of the alerts sent lately."""
+def _history(shared: bool = False) -> Tuple[Optional[object], Dict[str, str]]:
+    """(the book's Neon store or None, {key: IST date}) of the alerts sent lately; with ``shared``, the deployed
+    book's (the default schema), whichever book is running."""
     try:
-        from database.paper_cloud import get_paper_cloud
+        from database.paper_cloud import PaperCloudSync, get_paper_cloud
 
-        cloud = get_paper_cloud()
+        if shared:
+            from database.connection import get_db_manager
+
+            mgr = get_db_manager()
+            cloud = PaperCloudSync(mgr, schema=None) if mgr is not None else None
+        else:
+            cloud = get_paper_cloud()
         if cloud is None:
             return None, {}
         return cloud, json.loads((cloud.read_state() or {}).get(STATE_KEY) or "{}")
@@ -73,13 +84,14 @@ def _history() -> Tuple[Optional[object], Dict[str, str]]:
 
 
 def alert(severity: str, key: str, title: str, lines: Sequence[str] = (), book: Optional[str] = None,
-          once: bool = False) -> bool:
-    """Email one alert unless ``key`` already alerted today (IST), or lately with ``once``; True when sent."""
+          once: bool = False, shared: bool = False) -> bool:
+    """Email one alert unless ``key`` already alerted today (IST), or lately with ``once``; True when sent.
+    ``shared``: a market event, checked against one history for every book (the module's note)."""
     if severity not in (CRITICAL, WARNING):
         raise ValueError(f"severity must be {CRITICAL} or {WARNING}, not {severity!r}")
     now = datetime.now(IST)
     today = now.date().isoformat()
-    cloud, sent = _history()
+    cloud, sent = _history(shared)
     if sent.get(key) == today or (once and key in sent):
         logger.info("alert %s already sent %s", key, "today" if sent.get(key) == today else sent[key])
         return False

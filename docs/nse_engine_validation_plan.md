@@ -4950,7 +4950,9 @@ Over 60 sessions the daily gap hides any drag under about 10% a year; a fill is 
 by one, so about 90 fills can see about 1% a year.
 - Budget: live may trail its live-rules reference backtest (same period, same capital) by at most 1.5% a year, about
   15% of the walk-forward's 11%. LN-T11's funding delay (FND1: 0.30 points a year) is inside it, because the reference
-  funds as the model.
+  funds as the model. Amended 16 Dec 2026, 21:47 IST, before the first live session (tracker U48, your call): the
+  reference funds as live since 16 Dec (LX1R), so the delay is no longer in the gap; the budget stays 1.5% a year, all
+  of it for execution.
 - Length: the canary holds at least 60 sessions and at least 150 engine fills, whichever comes later.
 - Fill test (A: the budget's share per fill): at about 19x the book traded a year, both sides (the model's 3.4% cost
   drag at 18 bp a fill), 1.5% a year is about 8 bp a fill. FAIL when the mean of live slippage against the official
@@ -7590,6 +7592,71 @@ Then: nothing is fitted, so no further walk-forward; a pass is built as an overl
 Reported, not gating: each half alone (its share of the change); distribution clusters (count reaching 4), rally attempts, follow-through days by day number and failed rallies, with dates; follow-through days with V above its 50-session mean; sessions cut and held, by state; days on which S1's crash signal or thrust and S3's signals are both on; the 2008, 2011, 2015-16, 2018-20 and 2022 episodes against the base; excess Sharpe and Calmar by era (2008-12, 2013-19, 2020-25); MaxDD; cost a year; the combined book's deflated Sharpe at the total trial count.
 Stop rules and cap: one working day; no download (all data local). Stop before any return is read if the regime-state rebuild fails its check, NIFTY 50 or turnover is missing on more than 2% of 2008-25 sessions, or the short-session rule flags any session other than the 31 found on 3 Dec in 2006-25. Never after a run: change a parameter or a pass rule.
 Files this study will create: data/nse_engine/rgm1/ (shared with RGM1-S1 and RGM1-S2), recorded with tools.study start in January; deleted with a FAIL after your approval (the tracker and journal records stay).
+
+## 5cm. RET1: Edge governance: retirement rule and yearly refit (India tracker RET1; pre-registered 18 Dec 2026, 08:48 IST)
+
+Phase 0 (before anything else is written or downloaded):
+  Prior art: U46 (11 Dec 2026, the owner's answers: guards first, a yearly refit, R1-R3, no calendar exit); Rule D
+  (OF1, 4 Nov 2026) and the MC1 bands; R4b, the deployed family's walk-forward (18 folds, 32-point K5 grid); GTS1
+  and the golden-target review (no tuning beyond the refit); RF1 ("never re-tune on the new year", amended by U46 (2)
+  for the refit's pick only).  No earlier retirement rule.
+  Data: the deployed honest base (nse_engine.mc_bands.reference_returns()["deployed"]: R4b's stitched walk-forward
+  with D2's haircut, idle cash as run) and R4b's stored training runs (data/nse_engine/runs, last fold); local
+  research data; reachable by script and allowed by its terms: yes
+  coverage 2008-25: 2008-01-02 to 2025-12-31, 4,458 sessions, no gaps; point-in-time: yes (walk-forward);
+  delisted names: yes (the engine's store)
+  Cost model for this instrument: exists, model 4 (the honest base as recorded)
+  Spanning (new stock signals only): n/a: not a stock signal
+  Phase 0 verdict: GO (desk, no trial: governance rules calibrated on recorded series, measured 18 Dec, tracker
+  entry 18 Dec RET1)
+Source / hypothesis: G4 cannot see the edge decaying in the market, because live and its same-day backtest fade
+together; only Rule D and the holdout can (U46).  The core is retired, never re-tuned, when its own record falls far
+enough below the range its honest history allows; and once a year a K5 grid point may replace it, only past a margin
+noise cannot reach.  Limits, measured: at the honest base's excess Sharpe of 0.43 no rule tells decay from bad luck
+quickly; the best 5-year test at 5% false retirement catches an edge gone to zero 25% of the time (3 years: 18%).
+These rules are a backstop against a broken core; Rule D's step-down and the capital ladder carry the protection.
+Family and budget: core, 0 configurations (desk; nothing recorded); N 61 unchanged.  The refit: its training runs
+sit on the anchored window, outside the 2013-25 matrix, as R4b's 594 did; keeping the incumbent counts nothing;
+a switch counts one core configuration unless the pick is already in the matrix (of the 32, 2d64ba4c and bd79bf28
+are).
+Data and window: calibration on 2008-25 (the honest base; 4,000 five-year stationary block-bootstrap paths, mean
+block 20 sessions, seed 11; the bands as built, seed 7); the rules run on the live core from its first live session
+(Mon 28 Dec 2026); 2026 stays sealed.
+Rules:
+  Rule D, unchanged (capital_ladder: the book's return or drawdown since its start below the 5th percentile of its
+  MC band for 60 consecutive sessions steps it down to paper), with the deployed band extended from 756 to 1,260
+  sessions (mc_bands.HORIZONS gains 1008 and 1260, appended, so every existing horizon's percentiles are unchanged),
+  so it still reads after three years live.
+  R1: a second Rule D trip within 756 sessions of the first: retire.
+  R2 (A): after a step-down the paper record restarts (its own start, the bands from session 1) and clears at the
+  first session from its 60th on that is not below the floor while G4 passes; the live record restarts there.  Not
+  cleared within 250 sessions: retire.
+  R3 (A): the core's calendar-year return, flow-adjusted (live, or paper while stepped down), below the 10th
+  percentile of the band's 252-session return, two year-ends running: retire.  The book's own record, not a
+  backtest of the year, because the bands are live-like (D2's haircut); the first year-end read is 31 Dec 2027.
+  Retire means: the core stops trading live, its record goes to paper, the owner is told that night, and it is
+  never re-tuned; a new core is research and counts trials.  The rank IC only supports (PIC1).
+  Calibration (edge intact; retired within 1 / 3 / 5 years): 0.0 / 2.8 / 5.0% (R1 2.0, R2 0.2, R3 2.8 at 5 years);
+  Rule D steps an intact core down 0.2 times in 5 years.  Edge gone to zero: 13.0% in 5 years; edge negative
+  (excess Sharpe -0.43): 30.2% (without R3, 20.3%; R3 at the 5th percentile, 22.5% with 3.2% false).
+  Refit (U46 (2)): each January after RF1's step 2, one Kaggle job runs the K5 grid's 32 points and the incumbent
+  (the deployed configuration) on the window anchored at 2008 to the year just ended.  The pick is the highest
+  training excess Sharpe (6.5% risk-free).  It replaces the incumbent only when its advantage exceeds the margin: the
+  95th percentile of Hansen's SPA statistic for the best other point's advantage over the incumbent (stationary
+  block bootstrap of the joint daily returns, mean block 20 sessions, 2,000 draws, seed 13; points whose observed
+  advantage is below -SE x sqrt(2 ln ln n) keep their own mean), computed on that year's runs.  On 2007-24: margin
+  0.297 (the plain best-of-31 test 0.370); the pick 2d64ba4c leads the incumbent's grid twin bd79bf28 by +0.024
+  (correlation 0.977): no switch.  At any margin of 0.20 or more, none of R4b's 18 yearly refits would have
+  switched (7 with none).  A switch paper-trades 60 sessions and takes over through V3's forward gate; no switch
+  before LX1's review (U43).
+Costs and sizing: as the books (cost model 4; model 5 from RF1's January re-baseline, U47); no sizing change.
+Pass rules: not a trial.  The retirement rule is adopted as calibrated: false retirement at most 5% in 5 years with
+the edge intact (5.0% measured, Monte Carlo SE about 0.3 points); the refit's margin is the SPA rule above.
+Stop rules and cap: desk only, done.  Wiring after PF1 (from Sat 19 Dec), with tests: the bands to 1,260 sessions
+(python -m nse_engine.mc_bands build, config/mc_bands.json), R1-R3 in the live session's ladder step and its email;
+the refit runs first in January 2027 inside RF1.
+Files this study will create: none in the repository (scratch scripts in the session scratchpad, deleted at close);
+the wiring's code and tests after PF1.
 
 ## 6. Stage D — Paper trading (60–90 trading days)
 

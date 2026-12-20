@@ -992,7 +992,8 @@ OBJECTIVE_CLASS = "book-objective"
 
 
 def _without_objective(html: str) -> str:
-    """A book's report without its objective paragraph: in the summary the trials' objective is said once."""
+    """A book's report without its objective paragraph: under the summary it was the same paragraph six times; the
+    forward gate it described is in the Saturday email's footer (PRV1)."""
     import re
 
     return re.sub(rf"<p class='{OBJECTIVE_CLASS}'[^>]*>.*?</p>", "", html, flags=re.S)
@@ -1000,18 +1001,6 @@ def _without_objective(html: str) -> str:
 
 def _is_trial(book: Any) -> bool:
     return getattr(getattr(book, "deployment", None), "status", None) == STATUS_CANDIDATE
-
-
-def trials_objective(days: Sequence[DayBook]) -> str:
-    """What the trial books are for, once for all of them (each book's own report says it of itself; under the
-    summary that was the same paragraph six times).  '' when no trial book runs."""
-    trials = [d.book.name for d in days if _is_trial(d.book)]
-    if not trials:
-        return ""
-    return (f"Objective of the trial books ({', '.join(trials)}): each runs its configuration beside the deployed "
-            f"book, on the same data and with no real money. After {fg.FORWARD_MIN_SESSIONS} sessions the forward "
-            "gate decides whether it replaces the deployed configuration: its paper gate (G4) must pass and its "
-            f"walk-forward Sharpe (2017-25) must be within {fg.WF_SHARPE_TOLERANCE} of the deployed one's.")
 
 
 def _book_sections(days: Sequence[DayBook], kept_on: date, what: str = "report") -> str:
@@ -1026,7 +1015,7 @@ def _book_sections(days: Sequence[DayBook], kept_on: date, what: str = "report")
         e = d.email or {}
         if e.get("session") == kept_on.isoformat() and e.get("html"):
             body = _inner_body(e["html"])
-            if _is_trial(d.book):                         # said once, under the findings (``trials_objective``)
+            if _is_trial(d.book):                         # the same paragraph in each (``_without_objective``)
                 body = _without_objective(body)
             note = f"<p style='margin:2px 0 8px;font-size:12px;color:#666;'>{e.get('subject', '')}</p>"
         else:
@@ -1052,14 +1041,11 @@ def _email(title: str, subtitle: str, body: str, tracker: str) -> str:
             f"Centurion paper books &bull; {tracker} &bull; auto-generated</div></div></body></html>")
 
 
-def _summary_body(columns: Sequence[str], table: Sequence[Sequence[Any]], findings: Sequence[str], footer: str,
-                  objective: str = "") -> str:
+def _summary_body(columns: Sequence[str], table: Sequence[Sequence[Any]], findings: Sequence[str], footer: str) -> str:
     return (_html_table(columns, table)
             + "<h3 style='color:#1a1a2e;margin:22px 0 8px;'>Findings</h3>"
             + "<ul style='font-size:13px;color:#1f2937;padding-left:20px;margin:0;'>"
             + "".join(f"<li style='margin-bottom:6px;'>{f}</li>" for f in findings) + "</ul>"
-            + (f"<p style='margin-top:18px;padding:10px 12px;background:#f9fafb;border-left:3px solid #387ed1;"
-               f"font-size:13px;color:#374151;'>{objective}</p>" if objective else "")
             + f"<p style='font-size:12px;color:#666;margin-top:18px;'>{footer}</p>")
 
 
@@ -1068,13 +1054,12 @@ _FOOTER = ("Since start: the book's value against its initial capital, and the r
 
 
 def build_daily(days: Sequence[DayBook], nifty: Optional[pd.Series], session: date,
-                expected_sharpe: Optional[Dict[str, float]] = None, vix: Optional[pd.Series] = None) -> Dict[str, Any]:
-    """The nightly email: one table of every book and the findings, then each book's own report (tracker DS1)."""
+                vix: Optional[pd.Series] = None) -> Dict[str, Any]:
+    """The nightly email: one table of every book and the findings, then each book's own report (tracker DS1).
+    RA1's nightly line and the trial books' objective paragraph retired after the guard review (PRV1, 18 Dec 2026):
+    RA1 was decided on 15 Dec, and the paragraph was the same every night."""
     rows = daily_rows(days, nifty, session)
     findings = daily_findings(days, rows, nifty, session, vix)
-    ra1 = acceptance_line(days, expected_sharpe)
-    if ra1:
-        findings.append(ra1)
     alarms = _alarms_or_none(days)
     fresh = {n: a for n, a in alarms.items()                  # PF1: the night it trips, not every night after
              if a["tripped"] and a["streak"] < PAPER_ALARM_SESSIONS + PAPER_ALARM_GRACE}
@@ -1096,10 +1081,9 @@ def build_daily(days: Sequence[DayBook], nifty: Optional[pd.Series], session: da
     footer = _FOOTER + (" Drawdown: G4's, the paper book against its same-period backtest. Each book's own report, "
                         "with its fills and orders, follows.")
     html = _email(f"Centurion &mdash; Paper books, {_dmy(session)}", f"{len(rows)} books, daily executive summary",
-                  _summary_body(DAILY_COLUMNS, table, findings, footer, trials_objective(days))
+                  _summary_body(DAILY_COLUMNS, table, findings, footer)
                   + _book_sections(days, session), "tracker DS1")
-    text = (_md_table(DAILY_COLUMNS, table) + "\n\n" + "\n".join(f"- {f}" for f in findings)
-            + (f"\n\n{trials_objective(days)}" if trials_objective(days) else ""))
+    text = _md_table(DAILY_COLUMNS, table) + "\n\n" + "\n".join(f"- {f}" for f in findings)
     return {"subject": subject, "html": html, "text": text, "rows": rows, "findings": findings, "stale": stale,
             "alarms": alarms}
 
@@ -1149,18 +1133,16 @@ def _significance_line(sig: Dict[str, Any]) -> Optional[str]:
 
 
 ALPHA_SHORT = 0.05
+#: The deployed book's Neon state key for last Saturday's HT1 reading (``significance_signature``): the Saturday
+#: email shows the statistics line only in a week it changes (PRV1, changes not repeats).
+SIGNIFICANCE_STATE_KEY = "significance_last"
 
 
-def acceptance_line(days: Sequence[DayBook], expected_sharpe: Optional[Dict[str, float]] = None) -> Optional[str]:
-    """RA1 (plan 5ao): the deployed book's verdict as a real-time strategy, every night until it is decided."""
-    from nse_engine import paper_gate
-
-    d = next((x for x in days if x.book.is_deployed), None)
-    if d is None:
-        return None
-    sig = paper_significance([d], expected_sharpe).get(d.book.name) or {}
-    v = paper_gate.realtime_verdict(d.paper.gate, (sig.get("vs_backtest") or {}).get("p_below"))
-    return f"Real-time acceptance of the deployed book (RA1, rule fixed 27 Oct): {v['verdict']}: {v['why']}."
+def significance_signature(sig: Dict[str, Any]) -> Dict[str, List[bool]]:
+    """{book: [its paper mean differs from zero at 95%, it is short of its backtest's edge]} from HT1's results."""
+    return {n: [bool(r["test"]["significant"]["95%"]),
+                bool((r.get("vs_backtest") or {}).get("p_below", 1.0) < ALPHA_SHORT)]
+            for n, r in sig.items() if "t" in r.get("test", {})}
 
 
 def _week_return(e: pd.Series, initial: float, session: date) -> float:
@@ -1207,8 +1189,9 @@ def weekly_findings(days: Sequence[DayBook], rows: Sequence[Dict[str, Any]], nif
                    + (f" ({', '.join(ahead)})" if ahead else "")
                    + (f"; beyond noise (|t| >= 2): {', '.join(beyond)}" if beyond else "; none beyond noise") + ".")
     cleared = report.get("cleared") or []
-    out.append(f"READY FOR YOUR REVIEW: {', '.join(cleared)} cleared all three forward-gate checks; the review is "
-               "in the detail below." if cleared else "Promotion: no trial has cleared all three forward-gate checks yet.")
+    if cleared:                                           # PRV1: a quiet week is in the Forward gate column and below
+        out.append(f"READY FOR YOUR REVIEW: {', '.join(cleared)} cleared all three forward-gate checks; the review "
+                   "is in the detail below.")
     out.append(_g4_line(days))
     return [x for x in out if x]
 
@@ -1335,10 +1318,13 @@ def _mc_line(pos: Dict[str, Dict[str, Any]], days: Sequence[DayBook] = ()) -> Op
 def build_weekly(days: Sequence[DayBook], nifty: Optional[pd.Series], session: date, report: Dict[str, Any],
                  kept_on: date, expected_sharpe: Optional[Dict[str, float]] = None,
                  operations: Optional[Dict[str, Any]] = None,
-                 golden_previous: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                 golden_previous: Optional[Dict[str, Any]] = None,
+                 significance_previous: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """The Saturday email (tracker DS2): one table of every book and the findings, the week's operations
     (``tools.ops_report``, PL-16 and PL-17, when given), then the comparison with the deployed book and the forward
-    gate (``build_report``), then each book's own weekly report (kept ``kept_on``)."""
+    gate (``build_report``), then each book's own weekly report (kept ``kept_on``).  ``significance_previous``: last
+    Saturday's ``significance_signature``; the statistics line shows only when it changed (PRV1), and the result's
+    ``significance`` is what the caller stores."""
     rows = daily_rows(days, nifty, session)
     by_name = {d.book.name: d for d in days}
     sig = paper_significance(days, expected_sharpe)
@@ -1361,12 +1347,10 @@ def build_weekly(days: Sequence[DayBook], nifty: Optional[pd.Series], session: d
     except Exception as exc:                              # noqa: BLE001
         logger.warning("golden-target gates unavailable: %s", exc)
         golden = None
+    signature = significance_signature(sig)
     line = _significance_line(sig)
-    if line:
+    if line and signature != significance_previous:       # PRV1: the week a book crosses, not every week
         findings.insert(min(3, len(findings)), line)
-    ra1 = acceptance_line(days, expected_sharpe)
-    if ra1:
-        findings.append(ra1)
     table = [[r["book"], _inr_short(r["initial"]),
               _inr_short(r["value"]) + (f" ({_dmy(r['asof'])})" if r["asof"] and r["asof"] < session else ""),
               _pct(_week_return(by_name[r["book"]].paper.equity, r["initial"], session)),
@@ -1400,7 +1384,8 @@ def build_weekly(days: Sequence[DayBook], nifty: Optional[pd.Series], session: d
         text += "\n\n" + "\n".join([operations["head"]] + [f"- {l}" for l in operations.get("lines", [])])
     if golden:
         text += "\n\n" + "\n".join([golden["head"]] + [f"- {l}" for l in golden["lines"]])
-    return {"subject": subject, "html": html, "text": text, "rows": rows, "findings": findings, "golden": golden}
+    return {"subject": subject, "html": html, "text": text, "rows": rows, "findings": findings, "golden": golden,
+            "significance": signature}
 
 
 # ── CLI ──────────────────────────────────────────────────────────

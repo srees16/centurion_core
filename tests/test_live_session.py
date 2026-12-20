@@ -655,3 +655,35 @@ def test_the_ladder_decides_every_night_with_or_without_a_gate(panel, monkeypatc
     assert no_gate is None and held is not None
     short, no_gate, _ = _ladder_step(ex, panel, panel, dep, ledger, {}, book, session, history.iloc[-2:], marked)
     assert no_gate is None and short is not None                          # under three sessions: nothing to compare
+
+
+def test_the_live_reference_funds_as_live_does(panel, monkeypatch):
+    """U45 / LN-T11: the reference the live book is judged on (G4, ramp, MON1's band) spends only the cash free
+    before each open, as live does (no same-open sale credit, SCT1); the model's reference beside it is unchanged."""
+    from types import SimpleNamespace
+
+    from kite_connect.trading.live_session import ENV_LIVE_CAPITAL, _ladder_step
+    from nse_engine import engine
+    from nse_engine.config import EngineConfig
+
+    monkeypatch.delenv(ENV_LIVE_CAPITAL, raising=False)
+    real, calls = engine.run_backtest, []
+
+    def spy(data, cfg, **kw):
+        calls.append((kw.get("fill_rule", "open"), kw.get("funding", "model")))
+        return real(data, cfg, **kw)
+
+    monkeypatch.setattr(engine, "run_backtest", spy)
+    dates = panel.dates
+    cfg = EngineConfig().replace(start=str(dates[300].date()), end=str(dates[-1].date()),
+                                 **{"universe.top_n_liquid": 40, "universe.min_history_days": 60,
+                                    "universe.liquidity_lookback_days": 40, "universe.min_median_value_inr": 0.0,
+                                    "universe.min_price_inr": 0.0})
+    history = pd.Series([300_000.0, 300_600.0, 299_900.0, 301_200.0, 302_000.0], index=dates[-6:-1])
+    empty = pd.DataFrame()
+    book = SimpleNamespace(read_fills=lambda since_epoch=True, strict=False: empty,
+                           read_sessions=lambda since_epoch=True, strict=False: empty)
+    _, gate, _ = _ladder_step(SimpleNamespace(drawdown_decision=lambda day, equity: (None, None)), panel, panel,
+                              SimpleNamespace(reference_config=lambda: cfg, engine=cfg), {"capital": 300_000.0}, {},
+                              book, dates[-1], history, {"equity": 302_500.0})
+    assert gate is not None and calls == [("live", "live"), ("open", "model")]

@@ -660,8 +660,9 @@ class TestBookPnlInTheDailyReport:
         return SimpleNamespace(book=SimpleNamespace(name=name, deployment=SimpleNamespace(status=status)),
                                email={"session": "2026-11-04", "subject": subject, "html": html})
 
-    def test_the_trials_objective_is_said_once_under_the_findings(self):
-        """13 Nov 2026 (the owner's ask): the same paragraph closed each of the six trial books' reports."""
+    def test_the_trial_books_sections_drop_their_shared_objective(self):
+        """13 Nov 2026 (the owner's ask): the same paragraph closed each of the six trial books' reports; said once
+        under the nightly's findings until PRV1 (18 Dec) retired it there too."""
         from datetime import date
 
         from nse_engine import books as bk
@@ -676,18 +677,6 @@ class TestBookPnlInTheDailyReport:
         assert "Objective: trial configuration" not in sections  # gone from every trial book's section
         assert sections.count(own) == 1                          # the deployed book's own line stays
         assert "Session 2026-11-04" in sections and sections.count("Open positions") == 3   # nothing else removed
-        once = bk.trials_objective(days)
-        assert once.startswith("Objective of the trial books (candidate, e4): ")
-        assert f"After {bk.fg.FORWARD_MIN_SESSIONS} sessions the forward gate decides" in once
-        assert f"within {bk.fg.WF_SHARPE_TOLERANCE} of the deployed one's." in once
-        body = bk._summary_body(["Book"], [["x"]], ["a finding"], "the footer", once)
-        assert body.count(once) == 1 and body.index("a finding") < body.index(once) < body.index("the footer")
-        assert "Objective" not in bk._summary_body(["Book"], [["x"]], ["a finding"], "the footer")
-
-    def test_no_trial_books_no_objective_line(self):
-        from nse_engine import books as bk
-
-        assert bk.trials_objective([self._day("deployed", "deployed", "Objective: rehearse.")]) == ""
 
 
 @pytest.mark.lesson('L-FL2',
@@ -1040,6 +1029,42 @@ def test_the_runner_lists_the_nights_no_run_processed(monkeypatch):
     assert runner._missed_sessions(dep, None) == []                                         # --new-book: starts tonight
     monkeypatch.setattr(store, "sessions_after", lambda *a, **k: [])
     assert runner._missed_sessions(dep, date(2026, 11, 13)) == []
+
+
+def test_a_market_alert_emails_once_for_all_the_books_and_a_books_own_alert_once_per_book(monkeypatch):
+    """PRV1: each book keeps its own alert history, so 15 Dec's holiday-list alert went out once per book, seven
+    emails.  A shared alert is checked against the deployed book's history whichever book runs; a book's own stays
+    its own."""
+    import database.connection as conn
+    from services.notifications import alerts
+    from services.notifications.manager import NotificationManager
+
+    class Store:
+        def __init__(self):
+            self.state = {}
+
+        def read_state(self):
+            return dict(self.state)
+
+        def sync_state(self, values):
+            self.state.update(values)
+            return True
+
+    schemas = {None: Store(), "candidate": Store(), "e4": Store()}
+    running = []
+    monkeypatch.setattr(pc, "get_paper_cloud", lambda: schemas[running[-1]])
+    monkeypatch.setattr(pc, "PaperCloudSync", lambda mgr, schema=None: schemas[schema])
+    monkeypatch.setattr(conn, "get_db_manager", lambda: object())
+    sent = []
+    monkeypatch.setattr(NotificationManager, "_send_html_email", staticmethod(lambda subj, html: sent.append(subj) or True))
+    for book in (None, "candidate", "e4"):               # the nightly's books, one after another
+        running.append(book)
+        alerts.alert(alerts.WARNING, "holiday_list:2027", "holiday list missing", once=True, shared=True)
+        alerts.alert(alerts.WARNING, f"paper_g4_fail:{book}", "G4 FAIL")
+    assert sent.count("[Centurion warning] holiday list missing") == 1
+    assert sent.count("[Centurion warning] G4 FAIL") == 3
+    assert "holiday_list:2027" in schemas[None].state[alerts.STATE_KEY]
+    assert "holiday_list:2027" not in schemas["e4"].state[alerts.STATE_KEY]
 
 
 # ── the gilt and MCX paper sleeves beside the share book ────────
@@ -1801,6 +1826,39 @@ def test_the_saturday_email_carries_the_golden_gates_and_never_fails_for_them(mo
     monkeypatch.setattr(gg, "load", broken)
     plain = bk.build_weekly([day], None, date(2026, 11, 13), report, kept_on=date(2026, 11, 14))
     assert "Golden-target gates" not in plain["html"] and plain["golden"] is None
+
+
+def test_the_emails_say_what_changed_not_what_repeats(monkeypatch):
+    """PRV1 (guard review, owner's yes 18 Dec 2026): RA1's line retired once decided, the trial books' objective no
+    longer every night, the promotion line only when a trial clears, HT1's statistics only in a week they change."""
+    import json
+    from datetime import date
+
+    from nse_engine import books as bk
+    from nse_engine import golden_gates as gg
+
+    monkeypatch.setattr(gg, "load", lambda path=None: None)              # the gate block has its own test
+    day = _alarm_day([100.0 + i for i in range(30)])
+    quiet = {"comparisons": {}, "gates": {}, "cleared": [], "body": "<p>COMPARISON</p>"}
+    first = bk.build_weekly([day], None, date(2026, 11, 13), quiet, kept_on=date(2026, 11, 14))
+    stored = json.loads(json.dumps(first["significance"]))               # as books_report keeps it in Neon
+    again = bk.build_weekly([day], None, date(2026, 11, 13), quiet, kept_on=date(2026, 11, 14),
+                            significance_previous=stored)
+    moved = bk.build_weekly([day], None, date(2026, 11, 13), quiet, kept_on=date(2026, 11, 14),
+                            significance_previous={n: [not z, s] for n, (z, s) in stored.items()})
+    heading = "Statistics (HT1"
+    assert list(stored) == ["deployed"]
+    assert any(f.startswith(heading) for f in first["findings"])          # first Saturday: nothing to compare with
+    assert not any(f.startswith(heading) for f in again["findings"])      # no change: not repeated
+    assert any(f.startswith(heading) for f in moved["findings"])          # a book crossed: shown
+    cleared = bk.build_weekly([day], None, date(2026, 11, 13), {**quiet, "cleared": ["candidate"]},
+                              kept_on=date(2026, 11, 14), significance_previous=stored)
+    assert any(f.startswith("READY FOR YOUR REVIEW: candidate") for f in cleared["findings"])
+    assert not any("forward-gate checks" in f for f in first["findings"] + again["findings"])   # quiet: no line
+    nightly = bk.build_daily([day], None, date(2026, 11, 13))
+    for email in (first, again, cleared, nightly):
+        assert "Real-time acceptance" not in email["html"] and "Promotion:" not in email["html"]
+    assert "Objective of the trial books" not in nightly["html"]
 
 
 def test_a_book_that_earns_leverage_asks_for_funds_once_and_a_1x_book_never_does():
