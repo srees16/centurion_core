@@ -257,6 +257,17 @@ class SimKite:
         self._up()
         return [dict(o) for o in self.book + self.amo if o["order_id"] == order_id]
 
+    def get_virtual_contract_note(self, params):
+        """Kite's charges API: each order's charges, in the request's order, without the DP charge."""
+        from nse_engine.costs import statutory_cost
+
+        self._up()
+        return [{**{k: p.get(k) for k in ("transaction_type", "tradingsymbol", "exchange", "variety", "product",
+                                          "order_type", "quantity")}, "price": p["average_price"],
+                 "charges": {"total": round(statutory_cost(p["quantity"] * p["average_price"], p["transaction_type"],
+                                                           self.day, 0.0, symbol=p["tradingsymbol"]), 4)}}
+                for p in params]
+
     def ltp(self, keys):
         self._up()
         out = {}
@@ -425,7 +436,8 @@ def _isolate(alerts: List[tuple]) -> Callable[[], None]:
     order_service._is_nse_market_open = lambda *a, **k: False     # the 19:00 job: after-market orders
     order_service.ORDERS_PER_SECOND = 10_000                       # no pacing sleeps in a replay
     kill_switch.state = lambda *a, **k: {"on": os.environ.get("CENTURION_KILL_SWITCH", "").lower() == "true"}
-    al.alert = lambda severity, key, title, lines=(), book=None, once=False: alerts.append((severity, title)) or True
+    al.alert = lambda severity, key, title, lines=(), book=None, once=False, shared=False: (
+        alerts.append((severity, title)) or True)
     nse_instruments._cache.clear()
 
     def no_db():

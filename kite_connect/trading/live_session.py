@@ -41,7 +41,8 @@ A session, run after the NSE bhavcopy is in the store:
    way it reads paper ones.  Completed sells of ledger symbols without an
    engine tag (a triggered GTT stop, or a manual sale) are recorded as
    ``external`` and put the symbol on the stop cooldown.  The fills update
-   the ledger, once per session;
+   the ledger, once per session, and Zerodha's own charges for them (Kite's
+   charges API) are kept under ``live_charges_log:<date>`` (LX1);
 3. snapshot: the ledger marked at ``S``'s close as a ``paper_daily_snapshots``
    row;
 4. plan from ``S``'s close, with the deployment's drawdown rule replayed on
@@ -99,6 +100,8 @@ LIVE_LEDGER_KEY = "live_ledger"            # {"capital", "cash", "positions": {s
 LIVE_ORDERS_KEY = "live_orders"            # orders placed at the last live session (JSON)
 LIVE_ORDERS_PENDING_KEY = "live_orders_pending"   # placed orders the order book has not yet accounted for (LN-T6)
 LIVE_ORDERS_LOG_PREFIX = "live_orders_log:"       # + decision date: that session's orders, kept for good (LX1)
+LIVE_CHARGES_LOG_PREFIX = "live_charges_log:"     # + session date: Zerodha's charges for its fills (LX1, U51)
+LIVE_REFERENCE_LOG_PREFIX = "live_reference_log:"  # + session date: live's reference that session, written once (U51)
 CA_CREDIT_SESSIONS = 5                     # sessions to wait for split/bonus shares at the broker before an alert
 STOP_COOLDOWN_KEEP_DAYS = 30               # recent stop-outs kept in the ledger; the engine counts its 5 sessions
 LIVE_LAST_SESSION_KEY = "live_last_session"
@@ -528,6 +531,79 @@ def external_sells(order_book: List[dict], symbols, session, dp_charge_inr: floa
                              + (f"; {filled - qty} of the {filled} sold were yours" if qty < filled else ""),
                      "occurred_at": f"{day}T09:15:00+05:30"})
     return rows
+
+
+def broker_charges(kite, order_book: List[dict], fills: List[dict]) -> Optional[dict]:
+    """Zerodha's own charges for the filled orders among ``fills``, for LX1's fill test (U51); None if none filled.
+
+    One call to Kite's charges API (``/charges/orders``, the virtual contract note) for those orders' rows in
+    ``order_book``, in the order book's terms: the quantity filled, at its average price.  The engine's orders
+    and the sales outside it (stops) alike; the API leaves out the DP charge, which the month's contract note
+    has.  Kite shows an order book for one day only, so this is asked the night the orders fill, and the request
+    is kept beside the answer for a failed call to be asked again.  Never raises: a record never stops a session.
+    """
+    by_id = {str(o.get("order_id")): o for o in order_book or []}
+    ids = dict.fromkeys(str(f.get("order_id") or "") for f in fills
+                        if f.get("status") == "FILLED" and int(f.get("quantity") or 0) > 0)
+    rows = [by_id[i] for i in ids if i in by_id and int(by_id[i].get("filled_quantity") or 0) > 0]
+    if not rows:
+        return None
+    request = [{"order_id": str(o["order_id"]), "exchange": o.get("exchange") or "NSE",
+                "tradingsymbol": o.get("tradingsymbol"), "transaction_type": o.get("transaction_type"),
+                "variety": o.get("variety") or "regular", "product": o.get("product") or "CNC",
+                "order_type": o.get("order_type") or "LIMIT", "quantity": int(o["filled_quantity"]),
+                "average_price": float(o.get("average_price") or 0.0)} for o in rows]
+    doc: Dict[str, Any] = {"asked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "request": request}
+    try:
+        answer = list(kite.get_virtual_contract_note(request) or [])
+    except Exception as exc:                              # noqa: BLE001 - the month's contract note still has them
+        logger.warning("Kite's charges API unavailable: %s", exc)
+        doc["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        return doc
+    doc["answer"] = answer                                # in the request's order; Kite's answer has no order id
+    if len(answer) != len(request):
+        doc["error"] = f"{len(answer)} answers for {len(request)} orders: not matched by position"
+        return doc
+    try:
+        off = [q["order_id"] for q, a in zip(request, answer)
+               if any(k in a and str(a[k]).upper() != str(q[k]).upper() for k in ("tradingsymbol", "transaction_type"))
+               or ("quantity" in a and int(a["quantity"] or 0) != q["quantity"])]
+    except (TypeError, ValueError) as exc:                # an answer in another shape: kept as it came
+        doc["error"] = f"answer not checked: {type(exc).__name__}: {exc}"[:300]
+        return doc
+    if off:
+        doc["mismatch"] = off
+    return doc
+
+
+def reference_log(ref, state: Mapping[str, str], config_hash: str, capital: float) -> Dict[str, str]:
+    """``LIVE_REFERENCE_LOG_PREFIX`` records for the sessions of live's reference not kept yet (LX1, U51).
+
+    Each night re-runs the reference over the whole window, so a store fix or a new cost model (January's
+    RF1 re-baseline) would change what live is judged against after the fact.  Each session's record is
+    written once, by the first night whose reference covers it: its return and the trades it filled, with
+    the configuration, cost model and capital that reference ran on.
+    """
+    from nse_engine.costs import COST_MODEL_VERSION
+
+    trades = ref.trades if isinstance(ref.trades, pd.DataFrame) else pd.DataFrame()
+    by_day = ({pd.Timestamp(d).date().isoformat(): g for d, g in trades.groupby("date")}
+              if not trades.empty and "date" in trades.columns else {})
+    written = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    out: Dict[str, str] = {}
+    for day, r in ref.returns.items():
+        d = pd.Timestamp(day).date().isoformat()
+        if LIVE_REFERENCE_LOG_PREFIX + d in state:
+            continue
+        g = by_day.get(d)
+        out[LIVE_REFERENCE_LOG_PREFIX + d] = json.dumps({
+            "return": None if pd.isna(r) else float(r), "config_hash": config_hash,
+            "cost_model": COST_MODEL_VERSION, "capital": float(capital), "written": written,
+            "trades": [] if g is None else [
+                {"symbol": str(t.symbol), "side": str(t.side), "quantity": int(t.quantity),
+                 "price": round(float(t.price), 4), "cost_inr": round(float(t.cost_inr), 2), "reason": str(t.reason)}
+                for t in g.itertuples()]})
+    return out
 
 
 def split_outside(order_book: List[dict], symbols, personal: Mapping[str, int],
@@ -1171,6 +1247,10 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
                             prior_flows)                  # today's equity before any ladder flow
     today_flow = 0.0
     ahead: Dict[str, str] = {}                           # written with the ledger, in one transaction (LN-T10)
+    if record:                                            # LX1 (U51): Zerodha's charges for today's fills
+        charges = broker_charges(kite, order_book, report["fills"] + report["external"])
+        if charges:
+            ahead[LIVE_CHARGES_LOG_PREFIX + tonight] = json.dumps(charges, default=str)
     if record and not dry_run and session.date() >= dep.paper_start_date:
         from nse_engine import capital_ladder as cl
         since, marker, replaced = cl.config_since(state.get(cl.LIVE_CONFIG_KEY), dep.engine.config_hash(),
@@ -1181,7 +1261,7 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
             report["notes"].append(f"configuration {replaced[:8]} -> {dep.engine.config_hash()[:8]} from {since}: "
                                    "the live G4 window restarts here (V5)")
         decision, gate, lstate = _ladder_step(ex, data, view, dep, ledger, state, book, session, history, marked,
-                                              since, requested_capital, label, strict=strict)
+                                              since, requested_capital, label, strict=strict, keep=ahead)
         ahead[cl.STATE_KEY] = lstate.dump()
         report["ladder"] = decision.line()
         report["alerts"].extend(decision.alerts)
@@ -1615,7 +1695,7 @@ def _control_coverage(paper_book=None) -> Optional[List[Dict[str, Any]]]:
 
 def _ladder_step(ex, data, view, dep, ledger: dict, state: Dict[str, str], book, session, history: pd.Series,
                  marked: dict, since: Optional[str] = None, requested: Optional[float] = None, label: str = "",
-                 strict: bool = False):
+                 strict: bool = False, keep: Optional[Dict[str, str]] = None):
     """G4 on the live book, then tonight's capital-ladder decision (``nse_engine.capital_ladder``).
 
     G4 compares the sessions since ``since`` (the first on the current
@@ -1626,7 +1706,8 @@ def _ladder_step(ex, data, view, dep, ledger: dict, state: Dict[str, str], book,
     funds the next session's buys, never the same open's; SCT1, U45); the
     model's fills at the open are scored beside it, for information only
     (``gate["model_reference"]``).  Drawdown and the kill criteria still read
-    the whole book.
+    the whole book.  ``keep``, when given, takes the reference's records for
+    sessions not kept yet (``reference_log``), saved with the ledger.
     """
     from nse_engine import capital_ladder as cl
     from nse_engine import paper_gate as pg
@@ -1642,6 +1723,11 @@ def _ladder_step(ex, data, view, dep, ledger: dict, state: Dict[str, str], book,
                                                  initial_capital=float(ledger["capital"]))
             fills, sessions = _book_read(book, "read_fills", strict), _book_read(book, "read_sessions", strict)
             ref = run_backtest(data, cfg, record=False, tag="live-reference", fill_rule="live", funding="live")
+            if keep is not None:                          # LX1 (U51): what live is judged against, as it was
+                try:
+                    keep.update(reference_log(ref, state, dep.engine.config_hash(), float(ledger["capital"])))
+                except Exception as exc:                  # noqa: BLE001 - a record never changes the ladder
+                    logger.warning("live reference not kept tonight: %s", exc)
             gate = pg.evaluate(window, ref.returns, fills=fills, reference_trades=ref.trades, sessions=sessions)
             model = run_backtest(data, cfg, record=False, tag="live-reference")
             gate["model_reference"] = pg.one_line(pg.evaluate(window, model.returns, fills=fills,

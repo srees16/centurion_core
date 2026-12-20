@@ -373,7 +373,9 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
  >>> DRY5 (built 20 Dec): merge it to main before Mon 21 Dec 19:00, so the dry runs of 21-24 Dec run the build
      that goes live.  Then log in to Kite every day 21-24 Dec: go-live on 28 Dec needs clean dry runs on 18, 21,
      22, 23 and 24 Dec, and a night with no login now counts as not clean (CENTURION_GO_LIVE_OVERRIDE=true
-     overrides, your call).  18 Dec's is in, clean.  Tell Claude once merged: LX1's part A follows on top (U51).
+     overrides, your call).  18 Dec's is in, clean.
+ >>> LX1 part A (built 20 Dec, uncommitted, on top of #366): review and merge before Mon 28 Dec 19:00, so the first
+     live session keeps Kite's charges for its fills and the reference it is judged on (entry 20 Dec LX1 part A).
  >>> LX1 (U51): from January, one Zerodha contract-note PDF a month into the gitignored research_inbox, checked
      against Kite's charges API.
  >>> DONE 16 Dec: LX1's return budget stays 1.5% a year (U48, your call).
@@ -1322,10 +1324,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              legacy analysis pages), the screener's read routes, the runner's legacy pipeline, the paper trader's
              yfinance trailing stop and poll.
                                                                                         Prompt: do TS2 (after 19 Dec)
-[~] P2  PL-14 First fixtures DONE 27 Nov (section 8; L-COST-NOTES guarded).  Left, with LX1 (U51, 20 Dec): each live
-             fill's charges from Kite's charges API, kept per session, and one contract-note PDF a month from you
-             checked against them, drift over a threshold flagged.  After RA1, with L-RATES-2026: DP at Rs
-             15.34 once per stock and day (the model charges Rs 15.93 per sell fill).
+[~] P2  PL-14 First fixtures DONE 27 Nov (section 8; L-COST-NOTES guarded).  Each live fill's charges from Kite's
+             charges API, kept per session: BUILT 20 Dec (entry 20 Dec LX1 part A).  Left, with LX1's part B: one
+             contract-note PDF a month from you checked against them, drift over a threshold flagged.  After RA1,
+             with L-RATES-2026: DP at Rs 15.34 once per stock and day (the model charges Rs 15.93 per sell fill).
                                                                                                        Prompt: do LX1
 [ ] P1  LX1  Canary execution audit (your yes 27 Nov to the paper review's gap 1).  RULE FIXED 27 Nov 19:53 IST,
              before the first live session (plan 5at, LX1 amendment; your answers): live may trail its live-rules
@@ -1338,13 +1340,14 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              planned and sent orders, with the limit sent and Kite's answer, are kept from the first live session
              (LX1A, 28 Nov); each order's outcome, fill price, impact against the official open and model cost in
              the live book's fills; Claude reads live_orders_log:<date> the morning after it.  Your calls 20 Dec
-             (U51): PART A, after your DRY5 merge and before 28 Dec 19:00: each session asks Kite's charges API
-             (/charges/orders, Zerodha's own reckoning) for the night's filled engine orders and keeps it; the
-             nightly reference's trades and returns are kept per date, written once, so January's RF1 re-baseline
-             cannot rewrite what live is judged against.  PART B, first week of January on the first real fills:
+             (U51): PART A BUILT 20 Dec (entry 20 Dec LX1 part A; merge before 28 Dec 19:00): each session asks
+             Kite's charges API (/charges/orders, Zerodha's own reckoning) for the night's filled orders and keeps
+             it (live_charges_log:<date>); the nightly reference's trades and returns are kept per date, written
+             once (live_reference_log:<date>), so January's RF1 re-baseline cannot rewrite what live is judged
+             against.  PART B, first week of January on the first real fills:
              the audit (fill test, the reported counts, the order match, the return test, progress to 60 sessions
              and 150 fills), on demand, and once a week merged into the live email's gap-band line (U50).
-                                                                    Prompt: do LX1 part A (after your DRY5 merge)
+                                                      Prompt: do LX1 part B (first week of January, on real fills)
 [x] P1  DRY5 Built 20 Dec (entry 20 Dec DRY5; your "start DRY5"): go-live needs a clean dry run on each of the
              last 5 NSE sessions, and a session with no dry run (no login, a crash) is not clean.  Merge before Mon
              21 Dec 19:00 (section 4).  Was: readiness counted clean runs anywhere in the 30-run log.
@@ -1948,8 +1951,29 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+20 Dec  LX1  Part A, the canary's records (U51; your "merged, start LX1 part A"; uncommitted, on top of #366).
+             Built: each recorded session asks Kite's charges API (/charges/orders, kiteconnect's
+             get_virtual_contract_note) once for the night's filled orders, the engine's and the stop sales, in
+             the order book's terms (quantity filled, average price), and keeps request and answer under
+             live_charges_log:<session date>, written with the ledger; a failed call, a short answer or one in
+             another shape is kept with its error and never stops a session.  Kite's answer leaves out DP.  The
+             nightly live reference's return and trades for each session are kept under
+             live_reference_log:<session date>, written once by the first night that covers it, with its config
+             hash, cost model and capital, so RF1's cost model 5 cannot rewrite what live is judged against.  No
+             email line (U50).  Also: tools.game_day's simulated Kite answers the charges call, and its alert stub
+             takes PRV1's shared= argument (a replay of recent dates would have raised).  Tests:
+             tests/test_live_session.py, two new and the ladder test extended; drills: six, each breaks its test.
+             Checks: the game-day faults replay (2 May-15 Jul 2024) gives 18 Dec's result and sessions CSV byte
+             for byte; 82 of 82 orders filled on a night the session ran were priced, no errors or mismatches;
+             the 6 rows not priced are 5 corporate actions (no order) and 1 sale adopted after the broker-down
+             day (its order had left Kite's order book); 52 reference records, one per session, each written
+             once.  Fast suite on the core install 1,286 passed, 106 skipped, none failed; ruff: new findings
+             style only.  Not checked: Kite's real answer, first asked on 29 Dec night for 28 Dec's orders (an
+             AMO's variety "amo" in the request is untried against Kite); your yes 20 Dec to a read-only probe on
+             Mon 21 Dec after your login, pricing SCT1's two filled orders (one "amo", one "regular").
+             Limitation: a missed session's fills get no charges record; the month's contract note covers them.
 20 Dec  PRV1 The guard review and its changes (review 18 Dec; your yes 18 Dec, built 20 Dec after PF1 ended; U50;
-             uncommitted).  Evidence, 16 Nov to 18 Dec: no failed run on main of about 570 (nightly 131, heartbeat
+             in PR #366).  Evidence, 16 Nov to 18 Dec: no failed run on main of about 570 (nightly 131, heartbeat
              48, keep-alive 41); one alert in real use, NSE's 2027 holiday list on 15 Dec, sent once per book (its
              key in all seven books' alert histories, saved only after a send); two misses, both found by you, not
              by a guard (the 09:00 login reminder 23 Nov, the chain recorder's crons 30 Nov), each guarded since;
@@ -1972,7 +1996,7 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              emails of 15 Dec in your inbox, and a real shared alert, which waits for the next market event.
              Asked, kept as is until you say: which Saturday sections below the top table you read.
 20 Dec  DRY5 Go-live reads the last five scheduled dry runs, not any five (your yes 28 Nov; your "start DRY5";
-             uncommitted).  Was: capital_ladder.readiness counted clean records anywhere in the 30-run log, and a
+             in PR #366).  Was: capital_ladder.readiness counted clean records anywhere in the 30-run log, and a
              night with no dry run leaves no record, so a missed login or broker-read failure in go-live week did
              not block go-live.  Decided at build (the item's open question; time-critical, so decided and stated,
              yours to reverse): a session with no dry run counts as not clean, since those nights are what the rule
