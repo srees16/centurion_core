@@ -35,6 +35,8 @@ INFERRED_SOURCE = 4
 #: An as-printed close this far below the last one, on a held name with no store event, may be a
 #: split the store does not know yet: buys of it are held back and an alert asks for a check.
 UNRECORDED_GAP = 0.9
+#: NSE's daily price bands, as the fraction of the last close a stock locked at its lower circuit closes at.
+LOWER_CIRCUITS = (0.98, 0.95, 0.90, 0.80)
 
 
 def event_key(symbol: str, day, value: float) -> str:
@@ -102,8 +104,34 @@ def price_factor(data, symbol: str, after, upto=None) -> float:
     return f if math.isfinite(f) and f > 0 else 1.0
 
 
+def _real_fall(data, sym: str, closes: pd.Series) -> List[str]:
+    """Why the fall over ``closes`` (as printed, the first the base) is trading, not a corporate action: [] if
+    it cannot tell.  An action takes effect at the open, so a session that traded near the last close and fell
+    during it, or one locked all day at a lower-circuit band, is a real fall (RATNAVEER, 22-23 Dec 2026, read
+    as an unrecorded split).  Each session that fell 3% or more must show one of the two."""
+    hi, lo, adj = (getattr(data, k, None) for k in ("high", "low", "close"))
+    if any(f is None or sym not in f.columns for f in (hi, lo, adj)):
+        return []
+    why = []
+    for prev, (day, c) in zip(closes.iloc[:-1], closes.iloc[1:].items()):
+        if prev <= 0 or c / prev >= 0.97:
+            continue
+        a = float(adj[sym].get(day, float("nan")))
+        if not (a > 0):
+            return []
+        h, l = float(hi[sym].get(day)) * c / a, float(lo[sym].get(day)) * c / a    # as printed, that session
+        if h >= prev * 0.98:
+            why.append("fell during the session")
+        elif abs(h - l) <= 1e-6 * c and any(abs(c / prev - band) < 0.005 for band in LOWER_CIRCUITS):
+            why.append("locked at the lower circuit")
+        else:
+            return []
+    return list(dict.fromkeys(why))
+
+
 def unrecorded_gaps(data, symbols: Iterable[str], after, upto, events: Dict[str, dict]) -> List[str]:
-    """Held names whose as-printed close fell below ``UNRECORDED_GAP`` x the last one with no store event."""
+    """Held names whose as-printed close fell below ``UNRECORDED_GAP`` x the last one with no store event, each
+    with what the session's prices say it was: a real fall (``_real_fall``), or perhaps an unrecorded split."""
     raw = getattr(data, "close_unadj", None)
     if raw is None:
         return []
@@ -117,7 +145,9 @@ def unrecorded_gaps(data, symbols: Iterable[str], after, upto, events: Dict[str,
             continue
         r = float(now.iloc[-1]) / float(before.iloc[-1])
         if r < UNRECORDED_GAP:
-            out.append(f"{sym} {float(before.iloc[-1]):,.2f} -> {float(now.iloc[-1]):,.2f}")
+            why = _real_fall(data, sym, now.astype(float))
+            out.append(f"{sym} {float(before.iloc[-1]):,.2f} -> {float(now.iloc[-1]):,.2f} "
+                       + (f"(a real fall: {' and '.join(why)})" if why else "(an unrecorded split?)"))
     return out
 
 

@@ -783,6 +783,35 @@ def test_the_nightly_summary_has_a_row_for_every_book_and_says_when_one_is_behin
     assert len(out["rows"]) == 3 and "deployed" in out["html"] and "| deployed |" in out["text"].replace("  ", " ")
 
 
+def test_the_nightly_summary_names_a_split_or_dividend_and_counts_only_trades_as_fills():
+    """24 Dec 2026: BOSCHLTD's split and bonus row (no side) read "bought BOSCHLTD" in every book, and each such row
+    counted as a fill."""
+    from datetime import date
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from nse_engine.books import Book, DayBook, PaperBook, build_daily
+
+    session = date(2026, 12, 23)
+    days = pd.bdate_range(end="2026-12-23", periods=2)
+    book = Book("deployed", Path("config/nse_engine_deployed.json"),
+                SimpleNamespace(paper_start_date=date(2026, 9, 17), status="approved",
+                                engine=SimpleNamespace(config_hash=lambda: "679cbd0c00000000")))
+    fills = pd.DataFrame([
+        {"symbol": "RATNAVEER", "side": "SELL", "source": "stop", "requested_qty": 369, "quantity": 369,
+         "note": "GTT_SL_GAP"},
+        {"symbol": "BOSCHLTD", "side": "", "source": "corporate_action", "requested_qty": 4, "quantity": 80,
+         "note": "split/bonus factor 0.05: 4 -> 80 shares"},
+        {"symbol": "TRENT", "side": "", "source": "corporate_action", "requested_qty": 2, "quantity": 2,
+         "note": "dividend Rs 3.2 x 2, paid to the bank account"}])
+    day = DayBook(book, PaperBook("deployed", pd.Series([3_800_000.0, 3_809_000.0], index=days), days, None),
+                  3_500_000.0, activity={"session_date": "2026-12-23", "stops_triggered": 1}, fills=fills)
+    out = build_daily([day], pd.Series([25_465.0, 25_526.0], index=days), session)
+    assert out["rows"][0]["today"].startswith(
+        "sold RATNAVEER (stop), BOSCHLTD split/bonus 4 -> 80 shares, TRENT dividend")
+    assert "bought" not in out["text"] and "Today across the books: 1 fill(s), 1 stop(s) hit" in out["text"]
+
+
 @pytest.mark.lesson("L-NIFTY-NONE", pattern="F1", date="2026-11-16", source="PL-16",
                     summary="Without NIFTY 50 (Yahoo unreachable) the Saturday summary could not be built: an empty "
                             "series had no dates to compare")
