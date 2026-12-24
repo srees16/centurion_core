@@ -1031,8 +1031,8 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
                             events_between(data, ledger.get("positions") or {}, prev_session, session))
             if prev_session else [])
     if gaps:
-        report["alerts"].append("as-printed close down 10%+ with no corporate action in the store (an unrecorded "
-                                "split?), buys of it held back: " + ", ".join(gaps))
+        report["alerts"].append("as-printed close down 10%+ with no corporate action in the store, buys of it held "
+                                "back: " + ", ".join(gaps))
 
     # 2. outcomes of the previous live session's orders, then the ledger
     placed_doc = json.loads(state.get(LIVE_ORDERS_KEY) or "{}")

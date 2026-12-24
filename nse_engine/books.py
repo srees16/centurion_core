@@ -58,6 +58,8 @@ T_SIGNIFICANT = 2.0
 
 #: Neon state keys of the ledgers that hold a book's whole value (shares + its sleeve or overlay).
 SLEEVE_LEDGERS = ("futures_ledger", "bond_ledger", "mcx_ledger", "options_overlay_ledger")
+#: ``paper_fills.source`` of a split, bonus, dividend or rename row (paper_trader, live_session): not a trade.
+CORPORATE_ACTION = "corporate_action"
 #: The deployed book's Neon state key of the last session the daily summary went out for (once per session).
 DAILY_STATE_KEY = "daily_summary_sent"
 #: Each book's Neon state key of its own daily report ({session, subject, html}), kept for the one nightly email.
@@ -788,14 +790,35 @@ def _sleeve_text(d: DayBook, session: date) -> str:
     return ""
 
 
+def _fill_name(r) -> str:
+    """A fill row in a few words: the trade, or the corporate action a row with no side records (24 Dec 2026: the
+    email called BOSCHLTD's split and bonus row "bought BOSCHLTD")."""
+    sym = str(r.get("symbol"))
+    if r.get("source") == CORPORATE_ACTION:
+        note = str(r.get("note") or "")
+        if note.startswith("split/bonus"):
+            return f"{sym} split/bonus {int(r.get('requested_qty') or 0)} -> {int(r.get('quantity') or 0)} shares"
+        if note.startswith("dividend"):
+            return f"{sym} dividend"
+        return note.split(",")[0][:60] or f"{sym} corporate action"     # a rename: "OLD renamed to NEW"
+    return (("sold " if str(r.get("side")).upper() == "SELL" else "bought ") + sym
+            + (" (stop)" if r.get("source") == "stop" else ""))
+
+
+def _trades(f: Optional[pd.DataFrame]) -> int:
+    """Fill rows that are trades, not corporate actions."""
+    if f is None or f.empty:
+        return 0
+    return int((f["source"] != CORPORATE_ACTION).sum()) if "source" in f.columns else len(f)
+
+
 def _today_text(d: DayBook, session: date) -> str:
     """What the book did in ``session``: its fills by name, stops, the orders queued, its sleeve's state."""
     a = d.activity or {}
     if str(a.get("session_date") or "")[:10] != session.isoformat():
         return "not updated for this session"
     f = d.fills if d.fills is not None else pd.DataFrame()
-    names = [("sold " if str(r.get("side")).upper() == "SELL" else "bought ") + str(r.get("symbol"))
-             + (" (stop)" if r.get("source") == "stop" else "") for _, r in f.iterrows()]
+    names = [_fill_name(r) for _, r in f.iterrows()]
     parts = []
     if names:
         parts.append(", ".join(names[:3]) + (f" +{len(names) - 3} more" if len(names) > 3 else ""))
@@ -959,7 +982,7 @@ def daily_findings(days: Sequence[DayBook], rows: Sequence[Dict[str, Any]], nift
     out = [_market_line(nifty, session), expected_move_line(days, nifty, vix, session), _tracking_line(days),
            _nifty_line(rows)]
     today = [d for d in days if str((d.activity or {}).get("session_date") or "")[:10] == session.isoformat()]
-    fills = sum(len(d.fills) for d in today if d.fills is not None)
+    fills = sum(_trades(d.fills) for d in today)
     stops = sum(int((d.activity or {}).get("stops_triggered") or 0) for d in today)
     queued = sum(int((d.activity or {}).get("queued") or 0) for d in today)
     out.append(f"Today across the books: {fills} fill(s), {stops} stop(s) hit, {queued} order(s) queued for the next open.")

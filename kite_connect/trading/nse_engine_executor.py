@@ -1129,8 +1129,7 @@ class EngineExecutor:
             pt._mark_applied(key)
         gaps = unrecorded_gaps(data, symbols, last, session, events)
         if gaps:
-            notes.append("ALERT as-printed close down 10%+ with no corporate action in the store (unrecorded "
-                         "split?): " + ", ".join(gaps))
+            notes.append("ALERT as-printed close down 10%+ with no corporate action in the store: " + ", ".join(gaps))
         return notes
 
     @staticmethod

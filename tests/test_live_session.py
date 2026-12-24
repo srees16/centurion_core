@@ -80,6 +80,33 @@ def test_a_split_or_bonus_rebases_the_ledger_once_and_a_dividend_is_income(monke
     assert apply_ledger_events(_ledger(positions={"INFY": 1}, session=""), None, DAY) == ([], 0.0, [])
 
 
+def test_a_close_down_10_percent_says_whether_it_traded_down_or_may_be_an_unrecorded_split():
+    """24 Dec 2026: RATNAVEER fell to its lower circuit on 22 Dec and was locked there on 23 Dec, and the alert read
+    it as an unrecorded split.  An action takes effect at the open; a fall during the session, or a session locked
+    at a lower-circuit band, is trading.  Prices as NSE printed them (BOSCHLTD's 20:1 split and bonus, 23 Dec)."""
+    from types import SimpleNamespace
+
+    from kite_connect.trading.book_events import unrecorded_gaps
+
+    days = pd.to_datetime(["2026-12-21", "2026-12-22", "2026-12-23"])
+    bars = {"RATNAVEER": [(514.55, 514.55, 514.55), (516.70, 411.65, 411.65), (329.35, 329.35, 329.35)],
+            "BOSCHLTD": [(59_350.0, 56_165.0, 56_600.0), (57_540.0, 54_735.0, 54_735.0), (3_275.0, 2_765.0, 3_270.0)]}
+
+    def frame(i):
+        return pd.DataFrame({s: [b[i] for b in v] for s, v in bars.items()}, index=days)
+
+    close = frame(2)
+    data = SimpleNamespace(close_unadj=close, close=close / 2, high=frame(0) / 2, low=frame(1) / 2)   # any adjustment
+    held = ["RATNAVEER", "BOSCHLTD"]
+    assert unrecorded_gaps(data, held, "2026-12-22", "2026-12-23", {}) == [
+        "RATNAVEER 411.65 -> 329.35 (a real fall: locked at the lower circuit)",
+        "BOSCHLTD 54,735.00 -> 3,270.00 (an unrecorded split?)"]
+    assert unrecorded_gaps(data, held, "2026-12-21", "2026-12-23", {"BOSCHLTD": {}}) == [
+        "RATNAVEER 514.55 -> 329.35 (a real fall: fell during the session and locked at the lower circuit)"]
+    assert unrecorded_gaps(SimpleNamespace(close_unadj=close), ["RATNAVEER"], "2026-12-22", "2026-12-23", {}) == [
+        "RATNAVEER 411.65 -> 329.35 (an unrecorded split?)"]                # no session prices: it cannot tell
+
+
 def test_a_renamed_stock_moves_in_the_ledger_once_and_two_names_are_never_merged():
     from kite_connect.trading.live_session import rekey_ledger
 
