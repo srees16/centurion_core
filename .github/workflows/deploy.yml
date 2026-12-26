@@ -8,6 +8,10 @@ on:
         description: "Deploy without waiting for the tests (an emergency fix only; say why in the tracker)"
         type: boolean
         default: false
+      squash_history:
+        description: "After the push, squash the Space's git history to one commit (U53: its old commits hold the tracker)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,6 +77,10 @@ jobs:
           find /tmp/hf-space -not -path '*/.git/*' -name '*_original.png' -type f -delete
           find /tmp/hf-space -not -path '*/.git/*' -name '*_original.jpg' -type f -delete
 
+          # The Space is public (U53): of docs/ it keeps only the metrics journal the web app reads
+          # (nse_engine.journal, the screener's journal route); the tracker, plans and reports stay in GitHub.
+          [ -d /tmp/hf-space/docs ] && find /tmp/hf-space/docs -mindepth 1 ! -name 'metrics_journal.csv' -delete
+
       - name: Credentials as a Space secret, and HF-specific files
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -132,3 +140,12 @@ jobs:
           git diff --cached --quiet && echo "No changes to deploy" && exit 0
           git commit -m "Deploy from GitHub main ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
           git push
+
+      # U53: the Space's earlier commits still hold the files removed above, and its history is public.  Run once
+      # by hand (Actions > Deploy > Run workflow, tick it) at a quiet hour: it may rebuild the Space again.
+      - name: Squash the Space's history (on request)
+        if: ${{ inputs.squash_history }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python -c "import os; from huggingface_hub import HfApi; HfApi(token=os.environ['HF_TOKEN']).super_squash_history('srees16/centurion-core', repo_type='space', commit_message='Squash history (U53)')"

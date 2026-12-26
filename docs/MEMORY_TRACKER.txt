@@ -191,6 +191,27 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  3. DECISIONS TAKEN (27 Sep)
 --------------------------------------------------------------------------------
+  U53  (26 Dec) Repository privacy (your answers the same day).  The worry is all three: personal and financial
+       details, the strategy being copied, and an attack on the real-money system.  (1) GitHub goes private, on
+       GitHub Pro ($4 a month: 3,000 Actions minutes against about 1,400 used in the last 30 days, and the "main:
+       tests before merge" ruleset stays enforced).  (2) The public Space stops carrying docs/ (PUB1).  (3) The
+       frontend repository stays public.  Found 26 Dec: going private on GitHub alone hides little, because the
+       Space is public and mirrors the code (files, history, built images).  So, in stages: PUB1 docs off the
+       Space after the first live session; PUB2 GitHub private after the first live week; PUB3 the code off
+       the public Space, planned in January.  Code secrecy is defence in depth: the real defences are the
+       registered static IP, the encrypted Kite token and the API's sign-in.                -> PUB1, PUB2, PUB3
+  U52  (26 Dec) Strategy reviews (your answers the same day).  (1) A lite review every six months, recorded:
+       performance, drift, shortcomings and possible improvements of the strategy.  (2) An annual review that
+       carries out the improvements both reviews found; U46 stands, the core changes only through the yearly
+       refit, so the annual review is the only door for core changes.  (3) Scope: retuning the current signals,
+       new selection methods, new methods and research trials.  How they fit (Claude's proposal, yours to
+       correct): the annual review adopts only what has passed its gates by then (pre-registered and counted,
+       the backtest-to-paper path, 60 paper sessions, V3's forward gate); a retune outside the K5 grid is
+       research, not the refit.  So the annual review falls in January with RF1, and the lite review in July: an
+       idea found in July can be tested Jul-Sep and paper-trade 60 sessions Oct-Dec in time for January.  Risk:
+       a review that must list improvements invites churn, and every trial raises the DSR bar; the deployed
+       signal's rank IC was near zero in 2024-25, so each review first asks whether selection adds anything
+       (SZ2, MON1-IC) before changing it.                                                          -> REV1
   U51  (20 Dec) LX1's four build calls (your "go with your recommendations"): (1) each fill's charges from Kite's
        charges API every session, one contract-note PDF a month from you checked against them; (2) the nightly
        reference's trades and returns kept per date, written once; (3) the audit on demand, and weekly merged into
@@ -384,6 +405,11 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
  >>> LX1 (U51): from January, one Zerodha contract-note PDF a month into the gitignored research_inbox, checked
      against Kite's charges API.
+ >>> PUB1-PUB3 (U53, 26 Dec): merge PUB1 (deploy.yml, its test, this tracker) after the first live session, at a
+     quiet hour, then run Deploy by hand with squash_history ticked once.  After the first live week: GitHub Pro,
+     then say "do PUB2" before switching the repository to private.  January: "plan PUB3".
+ >>> REV1 (U52, 26 Dec): prompt "do the annual review" each January (first Jan 2027, after V3's decision) and
+     "do the lite review" each July (first Jul 2027).  Claude cannot start either by itself.
  >>> DONE 16 Dec: LX1's return budget stays 1.5% a year (U48, your call).
  >>> MON 30 NOV - YOUR ACTIONS (a trading day; SCT1 day 1).  DONE: 09:00 Kite login; LIQUIDCASE bought (18 at
      117.17); first option-chain snapshot 11:04 (OX1, run started by hand at your ask: 295 contracts, all but 2
@@ -1178,9 +1204,9 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              "Is the research backed up?"  The registries
              (data/nse_engine/runs*) may exist only on this Mac.
                                                     Prompt: run the checklist
-[x] P1  LN-T31 DONE 26 Dec (entry 26 Dec LN-T31; uncommitted).  Was: add NSE's 2027 holidays to
-             nse_engine/nse_calendar.py when NSE publishes them (its circular comes in December), before the
-             first live session of 2027.
+[x] P1  LN-T31 DONE 26 Dec (entry 26 Dec LN-T31; committed aec2de7 on feature/upgrades, not yet on main).
+             Was: add NSE's 2027 holidays to nse_engine/nse_calendar.py when NSE publishes them (its circular
+             comes in December), before the first live session of 2027.
 [x] P1  LN-T11 DONE 5 Nov (section 8, LN-T11 / FND1).  Was: AMO funding: after ST2's answer, cap buys at the broker's free
              cash and read rejected orders the same night.  Small.  Detail:
              lean_review.md item 11.  14 Oct: the sell AMO executed in the
@@ -1480,6 +1506,39 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              Every rare and costly guard kept; market-wide alerts email once, not once per book; lesson L-LNT31
              (the holiday list); four email trims; BM1 merged into SZ2; a new email line replaces or merges one.
 [x] P2  GTR6 Built 16 Nov (your "do GTR6", ahead of RA1 under the freeze's alert-only exception; entry GTR7).
+[ ] P1  REV1 Strategy reviews (U52, your answers 26 Dec), recurring.  ANNUAL each January, the only door for core
+             changes, starting Jan 2027 after V3's decision: RF1's roll-forward and the yearly refit (U46), RET1's
+             R1-R3, the cost-model rates, LX1's audit, and adopting what has passed its gates since the last one
+             (the first has weeks of live data and leans on paper and backtest).  LITE each July, starting Jul 2027
+             (Jan-Jun), read-only: performance against the MC bands, alpha against NIFTY 50 TRI and size-matched
+             (SZ2); drift (G4, the fill and cost audit, the forecasts' rank IC, beta, size, regime); shortcomings
+             (incidents, guard trips, missed sessions); improvements, each pre-registered as a research trial with
+             its pass rule fixed (prereg prior-art first).  Each review: a dated entry here with its findings and
+             what goes to research; nothing in the core moves at a lite review.  Data: XL1's export, the books and
+             the stores.                                 Prompt: do the annual review (Jan) / do the lite review (Jul)
+[~] P1  PUB1 Built 26 Dec, uncommitted (U53, entry 26 Dec PUB1): docs/ off the public Space, and a one-time squash
+             of its history.  Left for you: merge after the first live session (not 18:00-21:00 IST, not market
+             hours: the Space runs the option-chain and ETF snapshots then), then run Deploy by hand with
+             squash_history ticked.  Claude then checks the tracker no longer downloads and the app's journal page
+             still loads.                                                     Prompt: check PUB1
+[ ] P1  PUB2 After the first live week (U53): GitHub private.  Before the switch: GitHub Pro ($4 a month), an Actions
+             budget alert, and the Space's GitHub token checked to reach a private repository (a classic token with
+             only public_repo scope would stop the 19:00 dispatch; the backup crons still run).  With it: a secret
+             scan in CI (gitleaks), since GitHub's push protection needs a paid plan on private personal repositories.
+             After it: one paper night and one live night checked, and the ruleset still enforced.  Prompt: do PUB2
+[ ] P2  PUB3 January, planned before built (U53): the code off the public Space.  Its files, history and built images
+             (registry.hf.space) are public while it is a public Space; a private Space cannot serve the frontend or
+             Kite's login callback.  Options to weigh: the Space fetches the code from the private repository when
+             it starts (the image holds none), under a new Space name to leave the old images behind (Kite's redirect
+             URL and the frontend's backend URL then change); or the backend moves to the Oracle VM.  With it, a
+             security review of the Space's public routes.                                 Prompt: plan PUB3
+[ ] P2  XL1  After the first live week (from Mon 4 Jan), your yes 26 Dec: one command that writes the live book to an
+             Excel file on this Mac (data/nse_engine/book_exports/, gitignored), a sheet each for the orders log
+             (side, quantity, reason, limit, stop), fills, holdings and stops, sessions and Zerodha's charges, plus
+             the deployed book's signal log for the same nights (the forecasts behind the picks; live keeps none).
+             Read-only; never in Actions (public logs).  Reuse tools.export_books' reads; openpyxl is in
+             requirements.txt.  Why: the record sits in Neon and weekly .csv.gz copies, none easy to read, and the
+             later selection review needs it.                                   Prompt: do XL1
 [ ] P3  MON1-IC After PF1 (Sat 19 Dec), your decision 24 Nov (Claude's recommendation): the live monitor reads the rank
              IC at 24-36 months, information only, with no REVIEW flag at 12 months (there it flags a healthy
              signal 23% of the time and cannot confirm one, PIC1R); rule D and MCA1 stay the alarms.  Watch
@@ -1963,7 +2022,17 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
-26 Dec  LN-T31 NSE's 2027 holidays in nse_engine/nse_calendar.py (your link 26 Dec; uncommitted).  Source: NSE's
+26 Dec  PUB1 The public Space stops carrying the tracker (U53, your yes 26 Dec; uncommitted).  Found: every deploy
+             copied the whole repository to the public Space; its docs/MEMORY_TRACKER.txt downloaded without a
+             sign-in, its 50+ earlier commits are public, and its built images are listed at registry.hf.space.
+             Built: deploy.yml strips docs/ to the metrics journal (the one file the web app reads: the screener's
+             journal route; checked that nothing else at run time reads docs/), and a squash_history input, off by
+             default, squashes the Space's history once by hand.  Test
+             test_the_public_space_gets_the_metrics_journal_and_no_other_doc (test_process_loop.py) runs the strip
+             line on a copy; drilled (a weakened line fails it); test_process_loop 54 passed; ruff clean on the new
+             lines.  Not covered: the images already built (registry.hf.space keeps them; only a new Space name
+             leaves them behind, PUB3) and anything cloned while public (0 forks, 0 stars).
+26 Dec  LN-T31 NSE's 2027 holidays in nse_engine/nse_calendar.py (your link 26 Dec; committed aec2de7).  Source: NSE's
              holiday master for 2027 (nseindia.in, where nseindia.com now redirects; NSE owns the domain), whose
              2026 list matches circular 212/2025's 16 weekday closures date for date.  Added: 10 weekday closures
              (26 Jan, 10 Mar, 22 Mar, 26 Mar, 14 Apr, 15 Apr, 19 Apr, 17 May, 16 Jun, 29 Oct); the other 9 of the
