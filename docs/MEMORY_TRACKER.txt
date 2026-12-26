@@ -373,10 +373,15 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
  >>> DRY5 (on main 20 Dec with PRV1 and LX1 part A, #366-#368; deployed 20 Dec 22:24 IST): log in to Kite every
      day 21-24 Dec: go-live on 28 Dec needs clean dry runs on 18, 21,
      22, 23 and 24 Dec, and a night with no login now counts as not clean (CENTURION_GO_LIVE_OVERRIDE=true
-     overrides, your call).  18 Dec's is in, clean.
+     overrides, your call).  DONE 26 Dec: 18, 21, 22, 23 and 24 Dec all clean (24 Dec: 18 orders, 0 alerts);
+     go_live_status ready (paper G4 clear at 67 sessions, 5 of 5 dry runs, sell path).  Left for you before
+     28 Dec 19:00: the GitHub repository variable CENTURION_LIVE_MODE from dry_run to live (the session runs in
+     Actions and reads the repo's variables, not the Space's; CENTURION_LIVE_CAPITAL is already 300000 there, read
+     26 Dec), and the Kite login that morning.  DONE 26 Dec 12:59 IST: CENTURION_LIVE_MODE set to live (read back
+     13:05; override and kill switch unset, canary drift action dry-run).  Left: the Kite login on 28 Dec.
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
-     Your check: do the contract notes of 30 Nov (BUY 18 LIQUIDCASE) and 3 Dec (its SELL) show brokerage?  Kite's
-     charges API says yes; the cost model says delivery has none.
+     DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
+     0.03%); the model's zero stands (entry 20 Dec LX1 part A).
  >>> LX1 (U51): from January, one Zerodha contract-note PDF a month into the gitignored research_inbox, checked
      against Kite's charges API.
  >>> DONE 16 Dec: LX1's return budget stays 1.5% a year (U48, your call).
@@ -421,9 +426,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      book keeps your shares apart and sells only its own.  Your house rules: no stop GTTs of your own on the
      book's stocks (one stop per stock; you have none); leave the Rs 3 lakh unspent; your own AMO buys share the
      09:15 cash with the engine's; tax lots still mix (oldest-first per demat account).
- >>> D3 (27 Nov): fund the Kite account with Rs 3 lakh in cash by Thu 24 Dec; the canary's first live session is
-     Mon 28 Dec 19:00 (U45; RA1 ACCEPT 15 Dec), on your go-ahead.  Between the 24 Dec dry run and 28 Dec 19:00, set the Space's
-     CENTURION_LIVE_CAPITAL=300000 and CENTURION_LIVE_MODE=live.
+ >>> D3 (27 Nov): FUNDED 24 Dec (Kite read 11:05: cash about Rs 3.01 lakh, all of it the book's; a buy of your
+     own from this account takes the book's cash).  The canary's first live session is
+     Mon 28 Dec 19:00 (U45; RA1 ACCEPT 15 Dec), on your go-ahead.  Between the 24 Dec dry run and 28 Dec 19:00, set
+     the GitHub repository variable CENTURION_LIVE_MODE to live (CENTURION_LIVE_CAPITAL is already 300000 there).
  >>> RAG2 (17 Nov): for the RAG engine to answer with Claude, an API key from the Anthropic Console (console.anthropic.com,
      same email as claude.ai; a small prepaid credit; the key starts sk-ant-api).  Put it in centurion_core/.env and
      in the Space's ANTHROPIC_API_KEY secret, replacing today's value, which the API rejects (it is a sign-in token,
@@ -1172,8 +1178,8 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              "Is the research backed up?"  The registries
              (data/nse_engine/runs*) may exist only on this Mac.
                                                     Prompt: run the checklist
-[ ] P1  LN-T31 Add NSE's 2027 holidays to nse_engine/nse_calendar.py when
-             NSE publishes them (its circular comes in December), before the
+[x] P1  LN-T31 DONE 26 Dec (entry 26 Dec LN-T31; uncommitted).  Was: add NSE's 2027 holidays to
+             nse_engine/nse_calendar.py when NSE publishes them (its circular comes in December), before the
              first live session of 2027.
 [x] P1  LN-T11 DONE 5 Nov (section 8, LN-T11 / FND1).  Was: AMO funding: after ST2's answer, cap buys at the broker's free
              cash and read rejected orders the same night.  Small.  Detail:
@@ -1245,7 +1251,11 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
                  (60 live sessions and 150 fills at least, ~late March
                  2027); a trial that clears earlier waits.  9 Dec: candidate
                  -2.4 pts and e4 -2.7 pts behind deployed (t -0.9, -1.5),
-                 2 of 3 checks each, sessions pending.
+                 2 of 3 checks each, sessions pending.  26 Dec, candidate
+                 (check only, nothing written): 3 of 3 checks clear (61
+                 sessions; G4 as of 24 Dec; 2017-25 Sharpe 1.381 vs 1.321);
+                 paper -1.8 pts behind deployed over 61 sessions, PBO 49.4%
+                 at N 47; waits for LX1 (U43).  e4 ~early January.
 #4  [ ] P1  RF1  Annual roll-forward: new data counts in validation (your
                  decision 11 Oct).  January 2027, right after V3's decision,
                  so no promotion is judged on a moving baseline; then every
@@ -1326,7 +1336,8 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              yfinance trailing stop and poll.
                                                                                         Prompt: do TS2 (after 19 Dec)
 [~] P2  PL-14 First fixtures DONE 27 Nov (section 8; L-COST-NOTES guarded).  Each live fill's charges from Kite's
-             charges API, kept per session: BUILT 20 Dec (entry 20 Dec LX1 part A).  Left, with LX1's part B: one
+             charges API, kept per session: BUILT 20 Dec (entry 20 Dec LX1 part A); its brokerage line on CNC is
+             not charged (notes 30 Nov, 3 Dec; checked 24 Dec), so it is left out.  Left, with LX1's part B: one
              contract-note PDF a month from you checked against them, drift over a threshold flagged.  After RA1,
              with L-RATES-2026: DP at Rs 15.34 once per stock and day (the model charges Rs 15.93 per sell fill).
                                                                                                        Prompt: do LX1
@@ -1952,8 +1963,22 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
-24 Dec  DS3  Two misreadings in the nightly email fixed (your "yes, fix both"; uncommitted).  Found reading the
-             15-23 Dec emails (rebuilt from the books; Gmail is not connected here).  (1) A corporate action row
+26 Dec  LN-T31 NSE's 2027 holidays in nse_engine/nse_calendar.py (your link 26 Dec; uncommitted).  Source: NSE's
+             holiday master for 2027 (nseindia.in, where nseindia.com now redirects; NSE owns the domain), whose
+             2026 list matches circular 212/2025's 16 weekday closures date for date.  Added: 10 weekday closures
+             (26 Jan, 10 Mar, 22 Mar, 26 Mar, 14 Apr, 15 Apr, 19 Apr, 17 May, 16 Jun, 29 Oct); the other 9 of the
+             list's 19 fall on weekends.  29 Oct (Laxmi Pujan*) is Muhurat on a listed holiday, as on 21 Oct
+             2025, timing to be notified; the live book does not trade it.  1 Feb 2027 (Budget) is a Monday, a
+             regular session.  HOLIDAY_YEARS has 2027, so the missing-list warning (L-LNT31) stops once deployed;
+             the futures overlay's sessions-to-expiry and the chain recorder read the same list.  Tests:
+             tests/test_api.py, two 2027 cases in the NSE badge test (a holiday's next open, the Muhurat evening),
+             and the missing-list case now sets its years itself; drills: two, each breaks its case.  Fast suite
+             on the core install 1,290 passed, 107 skipped, none failed; ruff: no new findings.  Deploy before
+             26 Jan 2027, the first 2027 closure; only 2027 dates change.  Not covered: the Muhurat hour and any
+             special session NSE adds later by circular.
+24 Dec  DS3  Two misreadings in the nightly email fixed (your "yes, fix both"; on main, #369-#370, deployed
+             24 Dec 11:30 IST).  Found reading the 15-23 Dec emails (rebuilt from the books; Gmail is not
+             connected here).  (1) A corporate action row
              (no side) read "bought": 23 Dec's BOSCHLTD split and 3:1 bonus (20:1, 4 -> 80 shares, store right)
              showed "bought BOSCHLTD" in all seven books, and each such row counted as a fill (14 that night, 7
              trades).  Now nse_engine/books.py names it ("BOSCHLTD split/bonus 4 -> 80 shares", a dividend, a
@@ -1971,6 +1996,12 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              fills; the alert's new words show from the first runs after the deploy (the 23 Dec note is stored).
              Also seen, not changed: the paper books sold RATNAVEER at its locked lower circuit, which live's
              stop would most likely not have done (live's reference and game day model it unfilled).
+             First night after the deploy (24 Dec, read 26 Dec): every book's alert read "BOSCHLTD 3,270.00 ->
+             2,900.00 (an unrecorded split?)"; NSE's 24 Dec row shows it traded down (open 3,075, high 3,135, low
+             2,890, 6.2M shares), a real fall the rule misses: its high was 4.1% under the last close, past the
+             2% the rule allows.  Left as it is: the rule leans to "split?", the safe side (a missed split would
+             corrupt the books' prices; the alert and the held-back buys are the same either way).  Revisit with
+             more cases in January, not before go-live.
 20 Dec  LX1  Part A, the canary's records (U51; your "merged, start LX1 part A"; on main as 5138438, #367-#368).
              Built: each recorded session asks Kite's charges API (/charges/orders, kiteconnect's
              get_virtual_contract_note) once for the night's filled orders, the engine's and the stop sales, in
@@ -1994,8 +2025,14 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              21 Dec 21:55 (by hand: the scheduled run was lost with the session): Kite accepted both, one answer
              each, no mismatch, "amo" included; no change needed.  Found: Kite's answer has brokerage on both CNC
              orders, where the model has none for delivery (CostConfig.commission_rate 0); check against those
-             orders' contract notes before RF1.  Also: the Mac's network DNS did not resolve the database host
-             that night (public DNS did; Claude read it with PGHOSTADDR); the Space and GitHub were unaffected.
+             orders' contract notes before RF1.  Checked 24 Dec (your two notes, research_inbox): brokerage
+             0.0000 a share on both, so the API's brokerage line (about 3 bp a fill, and the 18% GST on it) is not
+             charged; part B takes the API's exchange, SEBI, STT and stamp lines and no brokerage, else the fill
+             test starts 3 bp of its 8 bp margin down.  Levies about 0.4 bp a side; the 3 Dec sale matches the
+             model to the paisa; the 30 Nov buy's stamp (model 0.015%) is under the note's rupee rounding (PL-14),
+             so not settled.  The 3 Dec sale filled on BSE (your order; the engine places NSE).  Also: the Mac's
+             network DNS did not resolve the database host that night (public DNS did; Claude read it with
+             PGHOSTADDR); the Space and GitHub were unaffected.
              Limitation: a missed session's fills get no charges record; the month's contract note covers them.
 20 Dec  PRV1 The guard review and its changes (review 18 Dec; your yes 18 Dec, built 20 Dec after PF1 ended; U50;
              on main, #366).  Evidence, 16 Nov to 18 Dec: no failed run on main of about 570 (nightly 131, heartbeat
