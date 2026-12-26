@@ -483,6 +483,24 @@ def test_the_deploy_waits_for_the_tests_and_the_nightly_run_never_does():
     assert "tests.yml" not in (flows / "nse-paper-trading.yml").read_text()
 
 
+def test_the_public_space_gets_the_metrics_journal_and_no_other_doc(tmp_path):
+    """U53 (26 Dec 2026): the Space is public, so the deploy strips docs/ (the tracker among them) to what the
+    web app reads; the history squash is on request only."""
+    import subprocess
+
+    from nse_engine import journal
+
+    deploy = (ROOT / ".github" / "workflows" / "deploy.yml").read_text()
+    line = next(x.strip() for x in deploy.splitlines() if "/tmp/hf-space/docs" in x and "find" in x)
+    docs = tmp_path / "docs"
+    (docs / "reports").mkdir(parents=True)
+    for name in (Path(journal.JOURNAL_PATH).name, Path(journal.TRACKER_PATH).name, "lessons.jsonl", "reports/r.md"):
+        (docs / name).write_text("x")
+    subprocess.run(["bash", "-ec", line.replace("/tmp/hf-space", str(tmp_path))], check=True)
+    assert sorted(p.relative_to(docs).as_posix() for p in docs.rglob("*")) == [Path(journal.JOURNAL_PATH).name]
+    assert "if: ${{ inputs.squash_history }}" in deploy and "default: false" in deploy.split("squash_history:")[1]
+
+
 def test_a_run_that_must_not_skip_fails_when_a_test_skips(tmp_path):
     import subprocess
     import sys
