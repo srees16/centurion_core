@@ -365,6 +365,8 @@ def test_links_die_with_the_password_and_the_email_is_found_only_with_the_key(mo
     ("2026-11-21 11:00", "weekend", "2026-11-23", "opens Mon 23 Nov, 09:15 IST"),
     ("2026-11-08 18:00", "muhurat", "2026-11-09", "Muhurat trading this evening"),       # its hours are not held
     ("2026-02-01 10:00", "open", "2026-02-02", "closes 15:30 IST"),                     # Budget day, a Sunday
+    ("2027-01-25 15:30", "closed", "2027-01-27", "closed for the day; opens Wed 27 Jan, 09:15 IST"),  # 2027's list
+    ("2027-10-29 18:00", "muhurat", "2027-11-01", "Muhurat trading this evening"),       # on a listed holiday
 ])
 def test_the_nse_badge_reads_the_one_calendar_in_ist(ist, state, next_open, detail):
     from datetime import datetime
@@ -376,13 +378,14 @@ def test_the_nse_badge_reads_the_one_calendar_in_ist(ist, state, next_open, deta
     assert s["detail"].startswith(detail) and s["note"] is None
 
 
-def test_the_nse_badge_reads_a_utc_clock_in_ist_and_warns_without_next_years_holidays():
+def test_the_nse_badge_reads_a_utc_clock_in_ist_and_warns_without_next_years_holidays(monkeypatch):
     from datetime import datetime, timezone
 
     from nse_engine import nse_calendar as cal
 
     assert cal.session_status(datetime(2026, 11, 17, 4, 0, tzinfo=timezone.utc))["state"] == "open"   # 09:30 IST
     assert cal.session_status(datetime(2026, 11, 17, 10, 0, tzinfo=timezone.utc))["state"] == "closed"  # 15:30 IST
+    monkeypatch.setattr(cal, "HOLIDAY_YEARS", (2025, 2026))
     eve = cal.session_status(datetime(2026, 12, 31, 16, 0, tzinfo=cal.IST))
     assert eve["next_open"] == "2027-01-01" and "2027 holiday list is not loaded" in eve["note"]
 

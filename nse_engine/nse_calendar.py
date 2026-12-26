@@ -17,8 +17,8 @@ any other: backtests and the paper books process it.  The live book does
 not trade it (``MUHURAT_TRADED_LIVE``): no live session runs on it, so the
 orders decided before it go to the next regular open.
 
-NSE publishes the next year's holidays in December (the 2027 list is not out
-as of Oct 2026); until a year's list is here, only its weekends are known.
+NSE publishes the next year's holidays in December (2027's was read on 26 Dec
+2026); until a year's list is here, only its weekends are known.
 """
 
 from __future__ import annotations
@@ -28,7 +28,9 @@ from typing import Any, Dict, FrozenSet, Optional, Tuple, Union
 
 DateLike = Union[date, str]
 
-#: Weekday closures, NSE trading-holiday circulars (2026: circular 212/2025 of 12 Dec 2025).
+#: Weekday closures, NSE trading-holiday circulars (2026: circular 212/2025 of 12 Dec 2025; 2027: NSE's
+#: holiday master, /api/holiday-master?type=trading&year=2027 on nseindia.in, read 26 Dec 2026, whose
+#: 2026 list matches circular 212/2025 date for date).
 HOLIDAYS: FrozenSet[str] = frozenset({
     # 2025
     "2025-02-26", "2025-03-14", "2025-03-31", "2025-04-10", "2025-04-14",
@@ -39,9 +41,12 @@ HOLIDAYS: FrozenSet[str] = frozenset({
     "2026-04-03", "2026-04-14", "2026-05-01", "2026-05-28", "2026-06-26",
     "2026-09-14", "2026-10-02", "2026-10-20", "2026-11-10", "2026-11-24",
     "2026-12-25",
+    # 2027
+    "2027-01-26", "2027-03-10", "2027-03-22", "2027-03-26", "2027-04-14",
+    "2027-04-15", "2027-04-19", "2027-05-17", "2027-06-16", "2027-10-29",
 })
 #: Years whose NSE holiday list is in ``HOLIDAYS``.
-HOLIDAY_YEARS: Tuple[int, ...] = (2025, 2026)
+HOLIDAY_YEARS: Tuple[int, ...] = (2025, 2026, 2027)
 
 #: Sessions on a weekend or a listed holiday: date -> (kind, source).
 SPECIAL_SESSIONS: Dict[str, Tuple[str, str]] = {
@@ -58,6 +63,7 @@ SPECIAL_SESSIONS: Dict[str, Tuple[str, str]] = {
     "2025-10-21": ("muhurat", "store calendar (on a listed holiday)"),
     "2026-02-01": ("budget", "NSE circular CM 11/2026 (NSE/CMTR/72349, 16 Jan 2026): full session 09:15-15:30"),
     "2026-11-08": ("muhurat", "NSE circular 212/2025 (12 Dec 2025); timing to be notified"),
+    "2027-10-29": ("muhurat", "NSE holiday master 2027 (Laxmi Pujan*, on a listed holiday); timing to be notified"),
 }
 MUHURAT_TRADED_LIVE = False
 
