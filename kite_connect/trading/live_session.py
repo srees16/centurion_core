@@ -1473,6 +1473,11 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
             alert(WARNING, f"live_buys:{label or 'own'}",
                   f"Centurion live{f' [{label}]' if label else ''}: {len(missed_buys)} buy(s) not filled", missed_buys,
                   book=label or None)
+        try:                                              # the email goes out even if its funds line cannot be built
+            report["funds"] = funds_line(orders, float(snap["equity"]), float(snap["cash"]), broker_cash,
+                                         _traded_since_start(book))
+        except Exception as exc:                         # noqa: BLE001 - reporting only
+            logger.warning("live email's funds line not built: %s", exc)
         _email(report, dep, snap, float(ledger["capital"]), getattr(book, "schema", None) or live_schema(), label)
     logger.info("LIVE session %s (%s): %d fills, %d external, %d orders %s, %d alert(s) (detail in the email)",
                 report["session"], report["mode"], len(report["fills"]), len(report["external"]), len(orders),
@@ -1780,6 +1785,44 @@ def _session_row(report: dict, plan, marked: dict, snap: dict, orders: List[dict
             "drawdown_pct": float(getattr(plan, "drawdown_pct", 0.0) or 0.0) if plan is not None else 0.0}
 
 
+def funds_line(orders: List[dict], equity: float, cash: float, broker_cash: Optional[float],
+               traded: Optional[float]) -> str:
+    """The live email's funds, merged into its capital line (owner's ask 28 Dec 2026; U50).
+
+    Tonight's orders Kite accepted (a dry run: would accept), at their limits; the value filled since go-live;
+    what the book uses and has left once tonight's orders fill (utilised + available = equity); and Zerodha's
+    cash as read before the orders (the book is a ledger, not the whole account).  ``traded`` or ``broker_cash``
+    None leaves its part out."""
+    sent = [r for r in orders if r.get("success")]
+
+    def value(side: str) -> float:
+        return math.fsum(float(r.get("quantity") or 0) * float(r.get("limit_price") or 0.0)
+                         for r in sent if str(r.get("side")).upper() == side)
+
+    buy, sell = value("BUY"), value("SELL")
+    available = cash - buy + sell
+    parts = [f"tonight's orders buy {buy:,.0f} / sell {sell:,.0f}"]
+    if traded is not None:
+        parts.append(f"traded since go-live {traded:,.0f}")
+    parts += [f"funds utilised {equity - available:,.0f}", f"available {available:,.0f}"]
+    if broker_cash is not None:
+        parts.append(f"Zerodha cash {broker_cash:,.0f} before tonight's orders")
+    return " · ".join(parts)
+
+
+def _traded_since_start(book) -> Optional[float]:
+    """Buys and sells filled since the book's epoch, at their fill prices; None when the fills cannot be read."""
+    try:
+        f = book.read_fills(strict=True)
+    except Exception as exc:                             # noqa: BLE001 - reporting only
+        logger.warning("live fills unreadable for the email's funds line: %s", exc)
+        return None
+    if f is None or f.empty:
+        return 0.0
+    done = f[f["status"] == "FILLED"]
+    return float((done["quantity"].astype(float) * done["fill_price"].astype(float)).abs().sum())
+
+
 def _email(report: dict, dep, snap: dict, capital: float, schema: str, label: str = "") -> None:
     try:
         from services.notifications.manager import NotificationManager
@@ -1789,7 +1832,7 @@ def _email(report: dict, dep, snap: dict, capital: float, schema: str, label: st
         NotificationManager().email_engine_daily_report({
             "mode": report["mode"], "session": report["session"],
             "deployment": f"{dep.status} {dep.engine.config_hash()[:8]} · live book, schema {schema}, "
-                          f"capital {capital:,.0f}",
+                          f"capital {capital:,.0f}" + (f" · {report['funds']}" if report.get("funds") else ""),
             "equity": snap["equity"], "initial_capital": capital, "cash": snap["cash"],
             "pnl": snap["cumulative_pnl"], "pnl_pct": snap["cumulative_pnl_pct"],
             "max_drawdown_pct": snap["max_drawdown_pct"], "open_positions": snap["open_positions"],

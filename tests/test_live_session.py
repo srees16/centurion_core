@@ -795,3 +795,29 @@ def test_the_live_reference_funds_as_live_does(panel, monkeypatch):
                               SimpleNamespace(reference_config=lambda: cfg, engine=cfg), {"capital": 300_000.0}, {},
                               book, dates[-1], history, {"equity": 302_500.0})
     assert gate is not None and calls == [("live", "live"), ("open", "model")]
+
+
+def test_the_live_email_shows_tonights_orders_and_the_funds_they_use():
+    """Owner's ask 28 Dec 2026, merged into the email's capital line (U50): tonight's accepted orders at their
+    limits, the value filled since go-live, funds utilised and available once they fill (the two add up to
+    equity), and Zerodha's cash; a part that cannot be read is left out."""
+    from types import SimpleNamespace
+
+    from kite_connect.trading.live_session import _traded_since_start, funds_line
+
+    orders = [{"side": "BUY", "quantity": 10, "limit_price": 101.0, "success": True},
+              {"side": "SELL", "quantity": 5, "limit_price": 200.0, "success": True},
+              {"side": "BUY", "quantity": 7, "limit_price": 50.0, "success": False}]      # refused: not counted
+    assert funds_line(orders, 300_000.0, 20_000.0, 21_500.0, 290_000.0) == (
+        "tonight's orders buy 1,010 / sell 1,000 · traded since go-live 290,000 · funds utilised 280,010 · "
+        "available 19,990 · Zerodha cash 21,500 before tonight's orders")
+    assert funds_line([], 300_000.0, 300_000.0, None, None) == (
+        "tonight's orders buy 0 / sell 0 · funds utilised 0 · available 300,000")
+    fills = pd.DataFrame({"status": ["FILLED", "FILLED", "CANCELLED"], "quantity": [10, 4, 9],
+                          "fill_price": [100.0, 250.0, 80.0]})
+    assert _traded_since_start(SimpleNamespace(read_fills=lambda strict: fills)) == 2_000.0
+
+    def down(strict):
+        raise ConnectionError("Neon down")
+
+    assert _traded_since_start(SimpleNamespace(read_fills=down)) is None

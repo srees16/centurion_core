@@ -191,6 +191,32 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  3. DECISIONS TAKEN (27 Sep)
 --------------------------------------------------------------------------------
+  U55  (28 Dec) The futures book, levered and hedged (your ask 27 Dec: refine it for use soon at 1.75x, by Zerodha
+       leverage or fresh capital, hedged against its deeper drawdowns; your answers to Claude's four questions).
+       (1) Sharpe first, at a good CAGR: leverage only where it raises Sharpe (GTR9 stands; on record 1.75x lowers
+       it, 0.62 -> 0.45 on 2008-25, L7-A, futures and rolls about 4.2 points a year).  (2) Capital: about Rs 1.75
+       crore in about a year; below that, stock-futures lots (median Rs 6.6 lakh) cannot lever 20 names, and MTF
+       stays dropped (U36).  (3) The order is kept (GTR10, 3 Dec): RGM1-S1 in January first; only if S1 raises
+       the core's Sharpe, one pre-registered guarded-leverage trial (the leverage family reopens, counted).
+       (4) The hedge is a guard, with no premium: back to 1.0x when the book is a set distance below its peak or
+       the regime leaves risk-on (NIFTY puts, NS1-2, and a NIFTY-futures short, SG1, each lowered Sharpe).
+       Claude's note: the core earns its excess only in risk-on (1.02, against neutral -0.18), so levering in
+       risk-on only is the trial's natural design.  If the trial clears its gates, the futures paper book takes
+       the guard (a new config and a fresh paper record), and the live futures path (lot sizing, rolls before
+       expiry, since stock futures settle by delivery, margin) is built before the capital is there.
+                                                                                       -> GTR10, RGM1, L9
+  U54  (26 Dec) Keeping the strategy robust (your "yes to all four" to Claude's questions on the roll-forward).
+       (1) A simple challenger in the annual review: the deployed regime gate on the book's own equal-weight
+       point-in-time universe, net of the cost model (a benchmark, not a candidate: no trial).  The core trailing
+       it over rolling 3 years triggers a review, never an automatic change.  (2) The annual review also reads:
+       rolling 3-year Sharpe and Calmar, the share of the K5 grid that is profitable (a plateau, not a peak),
+       results by regime, and the years beating each benchmark.  (3) In January, attribution first: SZ2 and
+       MON1-IC before any stock-selection research, to tell selection from small-cap exposure and the regime
+       gate.  (4) The reviews measure against 0.7 live-like Sharpe (the staged mid-2027 goal, GTR9); the
+       research gates keep the scorecard's 1.2.  Why: the core is 0.43 live-like; three years carry its CAGR;
+       its rank IC was near zero in 2024-25; monitors catch a broken book, only new streams make it last.
+       Claude also added to the annual review a yearly check of SEBI and NSE rule changes (settlement, STT,
+       surveillance lists, F&O curbs), beside the cost-rate table.                     -> REV1, SZ2, MON1-IC
   U53  (26 Dec) Repository privacy (your answers the same day).  The worry is all three: personal and financial
        details, the strategy being copied, and an attack on the real-money system.  (1) GitHub goes private, on
        GitHub Pro ($4 a month: 3,000 Actions minutes against about 1,400 used in the last 30 days, and the "main:
@@ -399,14 +425,15 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      28 Dec 19:00: the GitHub repository variable CENTURION_LIVE_MODE from dry_run to live (the session runs in
      Actions and reads the repo's variables, not the Space's; CENTURION_LIVE_CAPITAL is already 300000 there, read
      26 Dec), and the Kite login that morning.  DONE 26 Dec 12:59 IST: CENTURION_LIVE_MODE set to live (read back
-     13:05; override and kill switch unset, canary drift action dry-run).  Left: the Kite login on 28 Dec.
+     13:05; override and kill switch unset, canary drift action dry-run).  DONE 28 Dec: the Kite login (your
+     word, before noon).  The first live session runs about 19:00; say "check the first live session" on 29 Dec.
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
      DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
  >>> LX1 (U51): from January, one Zerodha contract-note PDF a month into the gitignored research_inbox, checked
      against Kite's charges API.
- >>> PUB1-PUB3 (U53, 26 Dec): merge PUB1 (deploy.yml, its test, this tracker) after the first live session, at a
-     quiet hour, then run Deploy by hand with squash_history ticked once.  After the first live week: GitHub Pro,
+ >>> PUB1-PUB3 (U53, 26 Dec): PUB1 merged, deployed and squashed 26 Dec; old Space commits still served by id:
+     say "check PUB1" again about 30 Dec.  After the first live week: GitHub Pro,
      then say "do PUB2" before switching the repository to private.  January: "plan PUB3".
  >>> REV1 (U52, 26 Dec): prompt "do the annual review" each January (first Jan 2027, after V3's decision) and
      "do the lite review" each July (first Jul 2027).  Claude cannot start either by itself.
@@ -1204,7 +1231,7 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              "Is the research backed up?"  The registries
              (data/nse_engine/runs*) may exist only on this Mac.
                                                     Prompt: run the checklist
-[x] P1  LN-T31 DONE 26 Dec (entry 26 Dec LN-T31; committed aec2de7 on feature/upgrades, not yet on main).
+[x] P1  LN-T31 DONE 26 Dec (entry 26 Dec LN-T31; committed aec2de7; on main 26 Dec via #371-#372).
              Was: add NSE's 2027 holidays to nse_engine/nse_calendar.py when NSE publishes them (its circular
              comes in December), before the first live session of 2027.
 [x] P1  LN-T11 DONE 5 Nov (section 8, LN-T11 / FND1).  Was: AMO funding: after ST2's answer, cap buys at the broker's free
@@ -1399,8 +1426,8 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              <= 15%; MIT1 rotation p <= 0.05.  Run in January after J1 and MV1, beside J4 (by 5 Feb); if more than
              one of J4, S1 and S2 passes, only the largest gain is built.  D (the same-open liquid sweep): STOPPED
              3 Dec, SCT1 failed (no same-open sale credit), never registered, no trial.  S1's verdict also decides
-             whether a guarded-leverage trial follows (GTR10, your call 3 Dec).  S3, the family's third and last
-             slot (your yes 3 Dec, ONL1): O'Neil's market direction, distribution days and follow-through days on
+             whether a guarded-leverage trial follows (GTR10, your calls 3 Dec and U55).  S3, the family's third and
+             last slot (your yes 3 Dec, ONL1): O'Neil's market direction, distribution days and follow-through days on
              market-wide turnover (the index store has no volume; the equity panel's value_inr has it from 2006);
              Phase 0 and its pre-registration before any run, the book's own parameters, one configuration, judged
              like S1 and S2; its plan section says how it joins the largest-gain choice.  Paper books only for
@@ -1471,7 +1498,8 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              NIFTY 50.  Why: SZ1 found the books move with small caps (R2 0.74) and hardly with NIFTY 50 (0.08), so
              "alpha against NIFTY 50" mixes segment luck with skill.  PRV1 (20 Dec, U50): BM1 merged in, so the
              scorecard shows it too; reporting only, the gates still read NIFTY 50 TRI; at build, name the email
-             line it replaces (a new line replaces or merges one).            Prompt: do SZ2
+             line it replaces (a new line replaces or merges one).  U54 (26 Dec): January, first, with MON1-IC,
+             before any stock-selection research; it feeds the first annual review (REV1).    Prompt: do SZ2
 [ ] P2  EM4  After PF1 (Sat 19 Dec), your yes 10 Dec: the nightly email's expected move in rupees for each book from
              the book's own realised volatility, not NIFTY's VIX move times its paper beta (EM1,
              books.expected_move_line).  Why: the books hardly move with NIFTY 50 (daily correlation 0.27 down to
@@ -1493,14 +1521,19 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 [ ] P2  SPN1 After PF1 (Sat 19 Dec), your decision 23 Nov (HSR2): prereg check requires Phase 0's "Spanning" line for
              plan sections pre-registered after the review.  Add "Spanning (new stock signals only):" to
              tools/prereg.PHASE0_FIELDS with its own start date (older sections keep passing), and a test.
-                                                              Prompt: do SPN1
+             Also, your yes 28 Dec (OGR1): the template's "Source / hypothesis" line becomes three checked lines,
+             "Who is on the other side:", "Why they trade:" and "Why it should last:" (protocol rule 1's premium,
+             bias or flow, made specific), checked like the Phase 0 fields from the same start date; the template,
+             research_protocol.md rule 1 and the test change with it.                Prompt: do SPN1
 [ ] P2  GTR10 After RA1 (Tue 15 Dec), your call 16 Nov: retire the futures paper book (1.75x; it lowers Sharpe, 0.62 ->
              0.45 on 2008-25).  Remove config/nse_engine_futures.json from the nightly books (its Neon schema and
              records stay); check the futures leg's catch-up, heartbeat and 20:30 retry paths with no levered book;
              drop golden_gates.CAP_EXCEPTIONS["futures"]; rebuild config/golden_gates.json.  The futures overlay code
              stays (F&O code is kept).  KEPT, your call 3 Dec: leverage with a downside guard waits for RGM1-S1
              (January); only if S1 raises Sharpe on the core, one pre-registered guarded-leverage trial (the closed
-             leverage family reopens, counted; leverage costs ~4.4% of NAV a year, L7).
+             leverage family reopens, counted; leverage costs ~4.4% of NAV a year, L7).  U55 (28 Dec): order kept;
+             Sharpe first; the guard is back to 1.0x on a drawdown from peak or outside risk-on (no put or short
+             hedge); capital about Rs 1.75 crore in about a year, the live futures path built only after the trial.
                                                            Prompt: do GTR10
 [x] P1  PRV1 DONE 20 Dec (review 18 Dec, your yes the same day, built after PF1 ended; U50, entry 20 Dec PRV1).
              Every rare and costly guard kept; market-wide alerts email once, not once per book; lesson L-LNT31
@@ -1515,12 +1548,20 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              (incidents, guard trips, missed sessions); improvements, each pre-registered as a research trial with
              its pass rule fixed (prereg prior-art first).  Each review: a dated entry here with its findings and
              what goes to research; nothing in the core moves at a lite review.  Data: XL1's export, the books and
-             the stores.                                 Prompt: do the annual review (Jan) / do the lite review (Jul)
-[~] P1  PUB1 Built 26 Dec, uncommitted (U53, entry 26 Dec PUB1): docs/ off the public Space, and a one-time squash
-             of its history.  Left for you: merge after the first live session (not 18:00-21:00 IST, not market
-             hours: the Space runs the option-chain and ETF snapshots then), then run Deploy by hand with
-             squash_history ticked.  Claude then checks the tracker no longer downloads and the app's journal page
-             still loads.                                                     Prompt: check PUB1
+             the stores.  U54: both measure against 0.7 live-like Sharpe; the annual one adds the simple challenger
+             (regime gate on the equal-weight universe, net of costs; trailing it over rolling 3 years triggers a
+             review), rolling 3-year Sharpe and Calmar, the K5 grid's profitable share, results by regime, years
+             beating each benchmark, and SEBI/NSE rule changes.  Before the first: SZ2 and MON1-IC (U54 (3)).
+                                                         Prompt: do the annual review (Jan) / do the lite review (Jul)
+[~] P1  PUB1 On main 26 Dec (#371-#372; U53, entry 26 Dec PUB1): docs/ off the public Space, and a one-time squash
+             of its history.  Deployed 18:13 IST (run 51949363046); checked 18:24: the Space running, health 200,
+             the tracker 404 at its head, the journal 200.  Squash run 18:31 IST (run 51951409179); checked 18:40:
+             the Space's history is one commit, its docs/ holds only the journal, running, health 200.  Still open:
+             the old commits are served by id from Hugging Face itself (not a cache; the 24 Dec one serves the
+             tracker), and every deploy's public Actions log prints the old..new ids (your call 26 Dec: the logs
+             stay; wait for the re-check and PUB2).  Next: re-check about 30 Dec
+             (Hugging Face may garbage-collect them); PUB2 hides the logs; else ask Hugging Face support, or PUB3
+             recreates the Space.                                                        Prompt: check PUB1
 [ ] P1  PUB2 After the first live week (U53): GitHub private.  Before the switch: GitHub Pro ($4 a month), an Actions
              budget alert, and the Space's GitHub token checked to reach a private repository (a classic token with
              only public_repo scope would stop the 19:00 dispatch; the backup crons still run).  With it: a secret
@@ -1544,7 +1585,22 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              signal 23% of the time and cannot confirm one, PIC1R); rule D and MCA1 stay the alarms.  Watch
              meanwhile: the deployed signal's IC was near zero in 2024 (-0.016) and 2025 (-0.005), t -1.3 together
              against its history, while the walk-forward book made +25% and +28% (SZ2 tells size from selection).
+             U54 (26 Dec): January, first, with SZ2, before any stock-selection research (REV1).
                                                               Prompt: do MON1-IC
+[ ] P2  PRB1 January, after SZ2 and MON1-IC (U54), your ask 28 Dec: a probabilistic ranker for stock selection, e.g.
+             the probability that a stock beats the universe's median over the next 20 sessions, fitted only on rows
+             before each date (walk-forward), ranking or sizing the deployed book's picks in place of, or beside,
+             the trend score.  Prior art (tools.prereg, 28 Dec): none on record; nearby, the legacy meta-labelling
+             classifier (never trained; no book uses it) and HMM regimes (not reopened).  Judged on expected value,
+             not hit rate (the book wins 43% of its trades at win/loss 2.4), against the trend score it would
+             replace: excess Sharpe and alpha up net of costs, every configuration counted (DSR, PBO).  Biggest
+             weakness: the score's rank IC was near zero in 2024-25, so a calibrated probability may read about
+             51-52%; if SZ2 or MON1-IC finds no selection skill, PRB1 starts from that finding or waits.  Phase 0,
+             the family, the features and at most 3 configurations: decided with you before any run.  Your yes 28
+             Dec (OGR1): its Phase 0 names who is on the other side, why they trade and why it should last, for
+             each feature; a feature with no reason stays out (a fitted ranker on patterns is the 500-backtest
+             trap: the core family's luck bar is 0.55 Sharpe on 2008-25).  After SPN1, so the check enforces it.
+                                                              Prompt: do PRB1
 [ ] P2  RDB1 After PF1 (Sat 19 Dec), your decision 24 Nov (U42): clearing rule D's step-down needs a clean paper record
              judged by G4, or a recorded data or plumbing fault, not a reason alone (live_session
              --clear-mc-step-down); the criteria and their test fixed before it is built.  Prompt: do RDB1
@@ -2022,8 +2078,50 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
-26 Dec  PUB1 The public Space stops carrying the tracker (U53, your yes 26 Dec; uncommitted).  Found: every deploy
-             copied the whole repository to the public Space; its docs/MEMORY_TRACKER.txt downloaded without a
+28 Dec  OGR1 "One good reason, not 500 backtests" video (your transcript; desk, no trial, no repo code, scratch script
+             deleted).  Already in Centurion: protocol rule 1 (a hypothesis, "a pattern alone is not a hypothesis"),
+             pre-registration, at most 3 configurations a study, every trial counted, DSR at the full count, PBO, the
+             sealed 2026 holdout, 60 paper sessions.  Checked with nse_engine.validation.dsr: the best of 500
+             zero-edge 5-year backtests shows Sharpe 1.34 (theory 1.37), makes -0.74 on 3 unseen years (top 25:
+             -0.24), DSR 0.47 at N 500 against 0.999 had it been the only idea.  Luck bar for the core family (N 61):
+             1.05 on 5 years, 0.65 on 2013-25, 0.55 on 2008-25 (0.37 at an effective N of 10).  So the core's
+             live-like 0.43 is not told from luck by statistics alone: golden_gates already says so (deployed DSR
+             0.63 backtest, 0.38 live-like, at 99 trials); its case rests on the reason (trend, the regime gate) and
+             the forward record (paper, live), which is U54's point.  Its fund-rebalancing example was tested here:
+             index deletions keep lagging (NS1-1, t -4.34), so a good reason is needed but not enough.  Gap: the
+             template's "Source / hypothesis" line is not checked by tools.prereg, and it does not ask who is on the
+             other side or why the edge should last; your yes 28 Dec: into SPN1, and PRB1's Phase 0 states both.
+28 Dec  DIV1 "Halve your drawdown" video (two strategies at half size, Markowitz; your transcript; desk, no trial, no
+             repo code, scratch script deleted).  Already in Centurion and stricter: protocol 5.1's diversifier gate
+             (equal risk, Sharpe up with bootstrap p <= 0.10), U44's stream bar, STK1's correlations (daily, monthly,
+             stress weeks), each stream's own DSR and PBO (the video's "each has to hold up on its own first").  Its
+             test on our own streams is on record: MPT2's 50/50 core / metals (rho -0.01) MaxDD -22.0% -> -13.0% but
+             Sharpe 1.22 -> 1.04 and CAGR 24.0% -> 17.3% against the allocator's regime split; DG2's gilts + MCX-B
+             at 25% each MaxDD -29.5% -> -14.5% with Sharpe 0.60 -> 0.58 (de-risking, not edge; GT13 then made the
+             gate Sharpe-only).  Its pairing has no partner here: NSE short-term reversal loses -0.63% a trade, t
+             -7.65 (RNG0).  Checked on synthetic streams: the 20% -> 10% claim needs drawdowns that come at opposite
+             times (rho near -0.5); at rho 0 expect about a 29% cut (vol x sqrt(1/2)), at rho 0.95 3% (its NQ / ES
+             20% -> 19% holds); a weak partner also halves the drawdown while cutting return 92% -> 50% and Sharpe
+             1.25 -> 1.10.  Half each lifts Sharpe only if the partner's Sharpe exceeds 0.41x yours at rho 0 (0.73x
+             at rho 0.5); any weight adds only if SR_b > rho x SR_a.  STK1's bar (0.55 / 0.63 / 0.68 at rho 0 / 0.2 /
+             0.4 for 0.43 -> 0.70) reproduces from the same formula.  Nothing to change.
+28 Dec  LEM1 The live email: one email for the night's orders, and the funds (your ask after the first live night;
+             on main 28 Dec via #373, deployed 20:35 IST; first live use 29 Dec 19:00).  Found:
+             order_service.place_order emails every order it sends, so the first live night's 18 buys sent 18
+             emails beside the "Centurion LIVE 2026-12-28" report, which already lists every order.
+             Built: place_order(notify=True); the engine's batch (nse_engine_executor) passes False, and the app's
+             manual orders and the other callers keep their emails.  live_session.funds_line, merged into the
+             report's capital line (U50; live email only, your call): tonight's accepted orders at their limits
+             (buy / sell), the value filled since go-live, funds utilised and available once they fill (the two add
+             up to equity), Zerodha's cash as read before the orders; a part that cannot be read is left out, and
+             the email goes even if the line fails.  Your yes to edit services/notifications/manager.py: refused by
+             the privacy plugin (the file holds your email address), so the renderer is unchanged and the line rides
+             in the existing deployment field.  Checks: 2 tests (test_live_executor, test_live_session), each failed
+             when its change was undone; fast suite on the core install 1,293 passed, 107 skipped; lint no worse
+             except 4 List/Optional style hints, matching the file.  Not checked: how the renderer lays the longer
+             line out, until the next live email (needs main before 19:00).
+26 Dec  PUB1 The public Space stops carrying the tracker (U53, your yes 26 Dec; on main #371-#372).  Found: every
+             deploy copied the whole repository to the public Space; its docs/MEMORY_TRACKER.txt downloaded without a
              sign-in, its 50+ earlier commits are public, and its built images are listed at registry.hf.space.
              Built: deploy.yml strips docs/ to the metrics journal (the one file the web app reads: the screener's
              journal route; checked that nothing else at run time reads docs/), and a squash_history input, off by

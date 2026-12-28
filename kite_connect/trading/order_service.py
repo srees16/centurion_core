@@ -369,7 +369,7 @@ def same_day_refusal(kite, symbol, exchange, transaction_type, product, variety=
 def place_order(kite, symbol, exchange, transaction_type, quantity,
                 order_type="MARKET", product="CNC", price=None,
                 trigger_price=None, validity="DAY", tag=None, is_exit=False,
-                variety=REGULAR_VARIETY, dedupe=False):
+                variety=REGULAR_VARIETY, dedupe=False, notify=True):
     """
     Place an order on Zerodha via Kite Connect.
 
@@ -412,6 +412,10 @@ def place_order(kite, symbol, exchange, transaction_type, quantity,
         carrying this tag instead of placing another (tracker RB5).  For callers
         that can repeat a request; the engine checks its own tags, so it stays
         off by default.  An unreadable book sends nothing (status ``UNKNOWN``).
+    notify : bool
+        Email this order's confirmation or failure.  The engine's batch passes
+        False: its nightly report lists every order in one table (owner's ask,
+        28 Dec 2026: 18 buys had sent 18 emails).
 
     Returns
     -------
@@ -419,6 +423,7 @@ def place_order(kite, symbol, exchange, transaction_type, quantity,
         ``{"success": True, "order_id": "..."}`` on success, or
         ``{"success": False, "error": "..."}`` on failure.
     """
+    send_email = _send_order_email if notify else (lambda *a, **k: None)
     # ── Whole shares only (no fractional shares on Indian exchanges) ──
     refusal = whole_share_refusal(quantity)
     if refusal:
@@ -507,8 +512,8 @@ def place_order(kite, symbol, exchange, transaction_type, quantity,
                     logger.error("%s %s x %s (tag=%s): %s", transaction_type, symbol, quantity, idempotency_tag, msg)
                     _persist_to_db(symbol, exchange, transaction_type, int(quantity), order_type, product, price,
                                    success=False, error_msg=msg, status_text="UNKNOWN")
-                    _send_order_email(symbol, exchange, transaction_type, int(quantity), price or 0, "-",
-                                      "UNKNOWN", error=msg)
+                    send_email(symbol, exchange, transaction_type, int(quantity), price or 0, "-",
+                               "UNKNOWN", error=msg)
                     return {"success": False, "status": "UNKNOWN", "error": msg}
                 existing = _placed_with_tag(orders, idempotency_tag)
                 if existing:
@@ -570,9 +575,9 @@ def place_order(kite, symbol, exchange, transaction_type, quantity,
                            order_type, product, fill_price, order_id=order_id,
                            success=True, fill_price=fill_price, filled_qty=filled_qty,
                            status_text=status_text, slippage_bps=slippage_bps)
-            _send_order_email(symbol, exchange, transaction_type, int(quantity),
-                              fill_price or price or 0, str(order_id),
-                              status_text or "PLACED")
+            send_email(symbol, exchange, transaction_type, int(quantity),
+                       fill_price or price or 0, str(order_id),
+                       status_text or "PLACED")
             if _order_circuit:
                 _order_circuit._on_success()
             return result
@@ -582,8 +587,8 @@ def place_order(kite, symbol, exchange, transaction_type, quantity,
             result = {"success": False, "error": f"Invalid input: {e}"}
             _persist_to_db(symbol, exchange, transaction_type, int(quantity),
                            order_type, product, price, success=False, error_msg=str(e))
-            _send_order_email(symbol, exchange, transaction_type, int(quantity),
-                              price or 0, "-", "FAILED", error=str(e))
+            send_email(symbol, exchange, transaction_type, int(quantity),
+                       price or 0, "-", "FAILED", error=str(e))
             return result
         except kite_exceptions.TokenException as e:
             # Non-retryable: session expired
@@ -593,8 +598,8 @@ def place_order(kite, symbol, exchange, transaction_type, quantity,
             result = {"success": False, "error": f"Order rejected: {e}"}
             _persist_to_db(symbol, exchange, transaction_type, int(quantity),
                            order_type, product, price, success=False, error_msg=str(e))
-            _send_order_email(symbol, exchange, transaction_type, int(quantity),
-                              price or 0, "-", "REJECTED", error=str(e))
+            send_email(symbol, exchange, transaction_type, int(quantity),
+                       price or 0, "-", "REJECTED", error=str(e))
             return result
         except Exception as e:
             # Retryable: network/transient errors
@@ -617,8 +622,8 @@ def place_order(kite, symbol, exchange, transaction_type, quantity,
                 logger.error("%s %s x %s (tag=%s): %s", transaction_type, symbol, quantity, idempotency_tag, msg)
                 _persist_to_db(symbol, exchange, transaction_type, int(quantity), order_type, product, price,
                                success=False, error_msg=msg, status_text="UNKNOWN")
-                _send_order_email(symbol, exchange, transaction_type, int(quantity), price or 0, "-",
-                                  "UNKNOWN", error=msg)
+                send_email(symbol, exchange, transaction_type, int(quantity), price or 0, "-",
+                           "UNKNOWN", error=msg)
                 return {"success": False, "status": "UNKNOWN", "error": msg}
             if existing:
                 logger.warning("The last attempt for %s failed but the order is in the book (tag=%s)", symbol, idempotency_tag)
@@ -626,8 +631,8 @@ def place_order(kite, symbol, exchange, transaction_type, quantity,
             result = {"success": False, "error": str(e)}
             _persist_to_db(symbol, exchange, transaction_type, int(quantity),
                            order_type, product, price, success=False, error_msg=str(e))
-            _send_order_email(symbol, exchange, transaction_type, int(quantity),
-                              price or 0, "-", "FAILED", error=str(e))
+            send_email(symbol, exchange, transaction_type, int(quantity),
+                       price or 0, "-", "FAILED", error=str(e))
             return result
 
     return {"success": False, "error": "Max retries exhausted"}
