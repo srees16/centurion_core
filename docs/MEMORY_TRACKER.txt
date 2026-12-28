@@ -1521,7 +1521,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 [ ] P2  SPN1 After PF1 (Sat 19 Dec), your decision 23 Nov (HSR2): prereg check requires Phase 0's "Spanning" line for
              plan sections pre-registered after the review.  Add "Spanning (new stock signals only):" to
              tools/prereg.PHASE0_FIELDS with its own start date (older sections keep passing), and a test.
-                                                              Prompt: do SPN1
+             Also, your yes 28 Dec (OGR1): the template's "Source / hypothesis" line becomes three checked lines,
+             "Who is on the other side:", "Why they trade:" and "Why it should last:" (protocol rule 1's premium,
+             bias or flow, made specific), checked like the Phase 0 fields from the same start date; the template,
+             research_protocol.md rule 1 and the test change with it.                Prompt: do SPN1
 [ ] P2  GTR10 After RA1 (Tue 15 Dec), your call 16 Nov: retire the futures paper book (1.75x; it lowers Sharpe, 0.62 ->
              0.45 on 2008-25).  Remove config/nse_engine_futures.json from the nightly books (its Neon schema and
              records stay); check the futures leg's catch-up, heartbeat and 20:30 retry paths with no levered book;
@@ -1593,7 +1596,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              replace: excess Sharpe and alpha up net of costs, every configuration counted (DSR, PBO).  Biggest
              weakness: the score's rank IC was near zero in 2024-25, so a calibrated probability may read about
              51-52%; if SZ2 or MON1-IC finds no selection skill, PRB1 starts from that finding or waits.  Phase 0,
-             the family, the features and at most 3 configurations: decided with you before any run.
+             the family, the features and at most 3 configurations: decided with you before any run.  Your yes 28
+             Dec (OGR1): its Phase 0 names who is on the other side, why they trade and why it should last, for
+             each feature; a feature with no reason stays out (a fitted ranker on patterns is the 500-backtest
+             trap: the core family's luck bar is 0.55 Sharpe on 2008-25).  After SPN1, so the check enforces it.
                                                               Prompt: do PRB1
 [ ] P2  RDB1 After PF1 (Sat 19 Dec), your decision 24 Nov (U42): clearing rule D's step-down needs a clean paper record
              judged by G4, or a recorded data or plumbing fault, not a reason alone (live_session
@@ -2072,9 +2078,37 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+28 Dec  OGR1 "One good reason, not 500 backtests" video (your transcript; desk, no trial, no repo code, scratch script
+             deleted).  Already in Centurion: protocol rule 1 (a hypothesis, "a pattern alone is not a hypothesis"),
+             pre-registration, at most 3 configurations a study, every trial counted, DSR at the full count, PBO, the
+             sealed 2026 holdout, 60 paper sessions.  Checked with nse_engine.validation.dsr: the best of 500
+             zero-edge 5-year backtests shows Sharpe 1.34 (theory 1.37), makes -0.74 on 3 unseen years (top 25:
+             -0.24), DSR 0.47 at N 500 against 0.999 had it been the only idea.  Luck bar for the core family (N 61):
+             1.05 on 5 years, 0.65 on 2013-25, 0.55 on 2008-25 (0.37 at an effective N of 10).  So the core's
+             live-like 0.43 is not told from luck by statistics alone: golden_gates already says so (deployed DSR
+             0.63 backtest, 0.38 live-like, at 99 trials); its case rests on the reason (trend, the regime gate) and
+             the forward record (paper, live), which is U54's point.  Its fund-rebalancing example was tested here:
+             index deletions keep lagging (NS1-1, t -4.34), so a good reason is needed but not enough.  Gap: the
+             template's "Source / hypothesis" line is not checked by tools.prereg, and it does not ask who is on the
+             other side or why the edge should last; your yes 28 Dec: into SPN1, and PRB1's Phase 0 states both.
+28 Dec  DIV1 "Halve your drawdown" video (two strategies at half size, Markowitz; your transcript; desk, no trial, no
+             repo code, scratch script deleted).  Already in Centurion and stricter: protocol 5.1's diversifier gate
+             (equal risk, Sharpe up with bootstrap p <= 0.10), U44's stream bar, STK1's correlations (daily, monthly,
+             stress weeks), each stream's own DSR and PBO (the video's "each has to hold up on its own first").  Its
+             test on our own streams is on record: MPT2's 50/50 core / metals (rho -0.01) MaxDD -22.0% -> -13.0% but
+             Sharpe 1.22 -> 1.04 and CAGR 24.0% -> 17.3% against the allocator's regime split; DG2's gilts + MCX-B
+             at 25% each MaxDD -29.5% -> -14.5% with Sharpe 0.60 -> 0.58 (de-risking, not edge; GT13 then made the
+             gate Sharpe-only).  Its pairing has no partner here: NSE short-term reversal loses -0.63% a trade, t
+             -7.65 (RNG0).  Checked on synthetic streams: the 20% -> 10% claim needs drawdowns that come at opposite
+             times (rho near -0.5); at rho 0 expect about a 29% cut (vol x sqrt(1/2)), at rho 0.95 3% (its NQ / ES
+             20% -> 19% holds); a weak partner also halves the drawdown while cutting return 92% -> 50% and Sharpe
+             1.25 -> 1.10.  Half each lifts Sharpe only if the partner's Sharpe exceeds 0.41x yours at rho 0 (0.73x
+             at rho 0.5); any weight adds only if SR_b > rho x SR_a.  STK1's bar (0.55 / 0.63 / 0.68 at rho 0 / 0.2 /
+             0.4 for 0.43 -> 0.70) reproduces from the same formula.  Nothing to change.
 28 Dec  LEM1 The live email: one email for the night's orders, and the funds (your ask after the first live night;
-             uncommitted).  Found: order_service.place_order emails every order it sends, so the first live night's
-             18 buys sent 18 emails beside the "Centurion LIVE 2026-12-28" report, which already lists every order.
+             committed 861c4a0 on feature/upgrades, not yet on main).  Found: order_service.place_order emails every
+             order it sends, so the first live night's 18 buys sent 18 emails beside the "Centurion LIVE 2026-12-28"
+             report, which already lists every order.
              Built: place_order(notify=True); the engine's batch (nse_engine_executor) passes False, and the app's
              manual orders and the other callers keep their emails.  live_session.funds_line, merged into the
              report's capital line (U50; live email only, your call): tonight's accepted orders at their limits
