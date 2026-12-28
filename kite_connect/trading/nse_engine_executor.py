@@ -1336,7 +1336,7 @@ class EngineExecutor:
                               transaction_type=spec["transaction_type"], quantity=spec["quantity"],
                               order_type=spec["order_type"], product=spec["product"], price=spec["price"],
                               validity=spec["validity"], tag=spec["tag"], is_exit=spec["is_exit"],
-                              variety=spec["variety"])
+                              variety=spec["variety"], notify=False)   # the nightly report lists every order
             results.append({**base, "status": "PLACED" if res.get("success") else "REJECTED", **res})
         # GTT stops at the quantity actually held now; the reconciliation job
         # re-syncs quantities after pending orders fill.

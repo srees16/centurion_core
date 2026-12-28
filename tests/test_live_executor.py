@@ -281,6 +281,21 @@ def _capped_executor(monkeypatch):
     return ex, sent
 
 
+def test_the_engine_sends_no_email_per_order_and_a_manual_order_still_does(gate, monkeypatch):
+    """Owner's ask 28 Dec 2026: the first live night's 18 buys sent 18 emails beside the nightly report, which
+    lists every order in one table.  The engine's batch now sends none; any other caller keeps its email."""
+    from kite_connect.trading.nse_engine_executor import ExecutionPlan, PlannedOrder
+
+    emails, real, broker = [], gate.place_order, _Broker()
+    monkeypatch.setattr(gate, "_send_order_email", lambda *a, **k: emails.append(a[0]))
+    ex, _ = _capped_executor(monkeypatch)
+    monkeypatch.setattr(gate, "place_order", lambda kite, **kw: real(broker, **kw))
+    ex._execute_live(ExecutionPlan(as_of=pd.Timestamp("2026-12-28"), equity=300_000.0, cash=300_000.0, orders=[
+        PlannedOrder(s, "BUY", 10, 100.0, 101.0, "entry", current_qty=0, target_qty=10) for s in ("AAA", "BBB")]))
+    assert broker.sent == 2 and emails == []
+    assert real(broker, **LIMIT)["success"] is True and emails == ["RELIANCE"]
+
+
 def test_a_runaway_session_sends_no_buy_and_still_exits(monkeypatch):
     """Golden-target review's session cap, on a stub broker: a stock BUY far above the book's largest position (a
     quantity bug) refuses every BUY that session, live and in the dry run; the exits still go.  A full book
