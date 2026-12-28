@@ -2106,9 +2106,9 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              at rho 0.5); any weight adds only if SR_b > rho x SR_a.  STK1's bar (0.55 / 0.63 / 0.68 at rho 0 / 0.2 /
              0.4 for 0.43 -> 0.70) reproduces from the same formula.  Nothing to change.
 28 Dec  LEM1 The live email: one email for the night's orders, and the funds (your ask after the first live night;
-             committed 861c4a0 on feature/upgrades, not yet on main).  Found: order_service.place_order emails every
-             order it sends, so the first live night's 18 buys sent 18 emails beside the "Centurion LIVE 2026-12-28"
-             report, which already lists every order.
+             on main 28 Dec via #373, deployed 20:35 IST; first live use 29 Dec 19:00).  Found:
+             order_service.place_order emails every order it sends, so the first live night's 18 buys sent 18
+             emails beside the "Centurion LIVE 2026-12-28" report, which already lists every order.
              Built: place_order(notify=True); the engine's batch (nse_engine_executor) passes False, and the app's
              manual orders and the other callers keep their emails.  live_session.funds_line, merged into the
              report's capital line (U50; live email only, your call): tonight's accepted orders at their limits
