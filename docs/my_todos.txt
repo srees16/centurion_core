@@ -166,7 +166,7 @@ Rules:
 - Don't invent features the video didn't describe. If you add something, mark it as a suggestion.
 - If the video's approach is outdated, insecure, or buggy, say so and give the corrected version.
 - Keep explanations short. Code first.
-- Highlight any useful new findings from the transcript which was not implemented earlier
+- Highlight any useful new findings from the transcript which was not implemented earlier.
 
 ~~~~~~~~
 
