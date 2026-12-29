@@ -785,7 +785,8 @@ def run_backtest(
             if live is not None and (h.entry_date == date or sym in carried):
                 continue                                  # live: its GTT is placed tonight, or already failed today
             j = cache.sym_index[sym]
-            px = stop_fill_price(cache.open[u, j], cache.low[u, j], h.stop_price)
+            px = stop_fill_price(cache.open[u, j], cache.low[u, j], h.stop_price, cfg_costs.stop_slippage_bps,
+                                 h.stop_price * (1 - live.gtt_buffer) if live is not None else None)
             if px is not None and not _locked(cache.locked_down, u, j):
                 _sell(book, cache, sym, h.quantity, px, cache.adv[u - 1, j] if u > 0 else np.nan, date, "stop", False)
                 book.stopped_out[sym] = date

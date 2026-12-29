@@ -46,7 +46,13 @@ import numpy as np
 import pandas as pd
 
 from kite_connect.options.options_config import OptionsConfig
-from kite_connect.options.theory import CALL, PUT, implied_volatility, volatility_cone
+from kite_connect.options.theory import (
+    CALL,
+    PUT,
+    forward_variance,
+    implied_volatility,
+    volatility_cone,
+)
 from nse_engine.data import fo_store
 
 logger = logging.getLogger(__name__)
@@ -80,12 +86,31 @@ def expiry_atm_iv(rows: pd.DataFrame, spot: float, dte: float, rate: float, trie
     return None
 
 
-def constant_maturity(points: Sequence[Tuple[float, Optional[float]]], tenor: float) -> Optional[float]:
+def calendar_arbitrage(points: Sequence[Tuple[float, Optional[float]]], tenor: float) -> Optional[str]:
+    """Why the expiries around ``tenor`` cannot both be clean, or None: the nearer one carries more total
+    variance than the farther (a negative forward variance, Taleb, Dynamic Hedging ch. 9; tracker DH1)."""
+    pts = sorted((t, v) for t, v in points if v)
+    below = [p for p in pts if p[0] <= tenor]
+    above = [p for p in pts if p[0] > tenor]
+    if not (below and above) or below[-1][0] <= 0:
+        return None
+    (t1, v1), (t2, v2) = below[-1], above[0]
+    if forward_variance(v1, t1, v2, t2) >= 0:
+        return None
+    return f"calendar arbitrage: {t1:.0f}-day IV {v1:.1%} carries more variance than {t2:.0f}-day {v2:.1%}"
+
+
+def constant_maturity(points: Sequence[Tuple[float, Optional[float]]], tenor: float,
+                      calendar_check: bool = False) -> Optional[float]:
     """(days, IV) of the expiries around ``tenor`` -> the IV at ``tenor`` days.
 
     Interpolated in total variance (IV^2 x days); with points on one side only,
-    the nearest point's IV.
+    the nearest point's IV.  ``calendar_check`` (``DataConfig.iv_calendar_check``)
+    gives None for a pair with a calendar arbitrage (``calendar_arbitrage``)
+    instead of interpolating between them.
     """
+    if calendar_check and calendar_arbitrage(points, tenor):
+        return None
     pts = sorted((t, v) for t, v in points if v)
     below = [p for p in pts if p[0] <= tenor]
     above = [p for p in pts if p[0] > tenor]
@@ -99,7 +124,7 @@ def constant_maturity(points: Sequence[Tuple[float, Optional[float]]], tenor: fl
 
 
 def session_iv(day: pd.DataFrame, session: pd.Timestamp, spot: float, rate: float,
-               tenor: int, min_dte: int) -> Optional[dict]:
+               tenor: int, min_dte: int, calendar_check: bool = False) -> Optional[dict]:
     """The 30-day IV of one session from its traded contracts (all expiries)."""
     dtes = {e: (pd.Timestamp(e) - session).days for e in day["expiry"].unique()}
     near = sorted((e for e, d in dtes.items() if min_dte <= d <= tenor), key=lambda e: -dtes[e])
@@ -114,7 +139,7 @@ def session_iv(day: pd.DataFrame, session: pd.Timestamp, spot: float, rate: floa
 
     near_iv, near_dte = first_iv(near)
     far_iv, far_dte = first_iv(far)
-    iv30 = constant_maturity([(near_dte or 0, near_iv), (far_dte or 0, far_iv)], tenor)
+    iv30 = constant_maturity([(near_dte or 0, near_iv), (far_dte or 0, far_iv)], tenor, calendar_check)
     if iv30 is None:
         return None
     return {"date": session, "iv30": iv30, "near_iv": near_iv, "near_dte": near_dte, "far_iv": far_iv,
@@ -165,7 +190,7 @@ def compute_history(symbol: str, cfg: OptionsConfig, from_year: int, spot: pd.Se
         opts = opts[(opts["strike"] / opts["spot"] - 1).abs() <= d.iv_strike_band]
         for session, day in opts.groupby("date", sort=True):
             row = session_iv(day, pd.Timestamp(session), float(day["spot"].iloc[0]), rate, d.iv_tenor_days,
-                             d.iv_min_dte)
+                             d.iv_min_dte, d.iv_calendar_check)
             if row:
                 rows.append(row)
         logger.info("IV history %s %d: %d sessions", symbol, year, sum(r["date"].year == year for r in rows))
@@ -175,7 +200,8 @@ def compute_history(symbol: str, cfg: OptionsConfig, from_year: int, spot: pd.Se
 def iv_history(symbol: str, cfg: OptionsConfig, spot: Optional[pd.Series] = None) -> pd.DataFrame:
     """The cached 30-day IV history of ``symbol``, brought up to the store's last session."""
     symbol = symbol.upper()
-    path = Path(cfg.data.fo_store) / "iv" / f"{symbol}_v{IV_VERSION}.parquet"
+    checked = "c" if cfg.data.iv_calendar_check else ""          # its own cache: the rows differ (DH1)
+    path = Path(cfg.data.fo_store) / "iv" / f"{symbol}_v{IV_VERSION}{checked}.parquet"
     cached = pd.read_parquet(path) if path.exists() else pd.DataFrame(columns=HISTORY_COLUMNS)
     years = _option_years(symbol, cfg)
     if not years:
@@ -351,7 +377,8 @@ def live_iv_points(broker, resolver, underlying: str, now: datetime, cfg: Option
 
 def live_iv30(broker, resolver, underlying: str, now: datetime, cfg: OptionsConfig) -> Optional[float]:
     """The 30-day ATM IV from live quotes, built as the history is (two expiries, total variance)."""
-    return constant_maturity(live_iv_points(broker, resolver, underlying, now, cfg), cfg.data.iv_tenor_days)
+    return constant_maturity(live_iv_points(broker, resolver, underlying, now, cfg), cfg.data.iv_tenor_days,
+                             cfg.data.iv_calendar_check)
 
 
 # ── the deployed snapshot ────────────────────────────────────────────────

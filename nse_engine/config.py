@@ -38,6 +38,7 @@ HASH_NEUTRAL_DEFAULTS: Dict[Tuple[str, str], Any] = {
     ("costs", "market"): "NSE",
     ("costs", "commission_rate"): 0.0,
     ("costs", "commission_cap"): 0.0,
+    ("costs", "stop_slippage_bps"): 0.0,
     ("allocator", "target_vol_annual"): 0.0,
     ("allocator", "vol_target_min_scale"): 0.3,
     ("drawdown", "enabled"): False,
@@ -272,6 +273,10 @@ class CostConfig:
     # INDmoney charge 0.15-0.3% (tracker US3, us_engine.costs.BROKERS).
     commission_rate: float = 0.0
     commission_cap: float = 0.0
+    # A stop touched during the day sells this far below its level, never below the day's low nor live's GTT
+    # limit: a resting stop sells into a falling bid (Taleb, Dynamic Hedging ch. 4 and 19, tracker DH1).
+    # 0 fills at the stop, as every recorded run did; a gap through the stop fills at the open either way.
+    stop_slippage_bps: float = 0.0
 
 
 #: ``EngineConfig.cash_yield_annual``'s only value: unused since cost model 4, kept so hashes stand (IC1, IC2).
@@ -354,6 +359,7 @@ RANGES: Dict[Tuple[str, str], Tuple[str, Optional[float], Optional[float], bool,
     ("costs", "dp_charge_inr"): (_NUM, 0, None, True, True),
     ("costs", "commission_rate"): (_NUM, 0, None, True, True),
     ("costs", "commission_cap"): (_NUM, 0, None, True, True),
+    ("costs", "stop_slippage_bps"): (_NUM, 0, 10_000, True, False),
 }
 #: Fields where None means "off".
 NONE_MEANS_OFF = frozenset({("portfolio", "sector_cap")})
