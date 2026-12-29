@@ -18,7 +18,11 @@ Rules implemented here:
 * a stop above the last traded price cannot be placed (Kite rejects it);
   callers get ``error="stop_breached"`` and should exit instead;
 * every placement / modification / deletion is persisted and e-mailed with
-  the same hooks as regular orders (``order_service``);
+  the same hooks as regular orders (``order_service``); ``notify=False`` keeps
+  the record and skips the email, for a caller that reports them all in one
+  (the live session's nightly email, owner's ask 29 Dec 2026);
+* on GitHub Actions (public logs) a line naming a holding prints as counts
+  or not at all (``public_log.book_detail``, tracker LOG1);
 * GTT stops protect existing holdings, so they are allowed while the kill
   switch is active (quantity is checked against holdings in that case);
 * :func:`reconcile_stop_gtts` makes sure every CNC holding carries exactly
@@ -34,6 +38,8 @@ import logging
 import math
 import os
 from typing import Dict, List, Mapping, Optional, Iterable
+
+from kite_connect.trading.public_log import book_detail
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +110,8 @@ def _order_hooks():
     return _os_mod._persist_to_db, _os_mod._send_order_email
 
 
-def _notify(symbol, exchange, quantity, trigger, gtt_id, status, error=None):
+def _notify(symbol, exchange, quantity, trigger, gtt_id, status, error=None, notify=True):
+    """Persist the GTT event; email it too unless ``notify`` is False (its caller reports it)."""
     persist, email = _order_hooks()
     if persist:
         try:
@@ -113,7 +120,7 @@ def _notify(symbol, exchange, quantity, trigger, gtt_id, status, error=None):
                     status_text=status)
         except Exception as exc:
             logger.debug("GTT persist failed (non-fatal): %s", exc)
-    if email:
+    if email and notify:
         try:
             email(symbol, exchange, "SELL", int(quantity), trigger or 0,
                   str(gtt_id or "-"), status, error=error)
@@ -233,6 +240,7 @@ def place_or_update_stop_gtt(
     existing: Optional[List[dict]] = None,
     tick: Optional[float] = None,
     limit_floor: Optional[float] = None,
+    notify: bool = True,
 ) -> dict:
     """Ensure exactly one active stop GTT for ``symbol`` at ``trigger_price``.
 
@@ -240,7 +248,8 @@ def place_or_update_stop_gtt(
     "quantity", "error", "tick", "tick_fallback"}`` where action is placed |
     modified | unchanged | rejected.  ``existing`` lets a caller pass a
     pre-fetched GTT list; ``tick`` the symbol's tick (default: Kite's dump,
-    else the coarser slab's, flagged ``tick_fallback``).
+    else the coarser slab's, flagged ``tick_fallback``); ``notify`` False
+    persists each change without its own email.
     """
     from kite_connect.trading.nse_instruments import on_tick
     from kite_connect.trading.order_service import whole_share_refusal
@@ -274,7 +283,7 @@ def place_or_update_stop_gtt(
                     "error": "KILL SWITCH active: no holding to protect"}
         if quantity > held:
             logger.warning("Kill switch: capping GTT qty for %s from %d to held %d",
-                           symbol, quantity, held)
+                           symbol, quantity, held, extra=book_detail("Kill switch: a GTT capped at the held quantity"))
             quantity = held
             base["quantity"] = quantity
 
@@ -282,7 +291,7 @@ def place_or_update_stop_gtt(
         last_price = _last_price(kite, symbol, exchange)
     if last_price is not None and trigger >= float(last_price):
         msg = f"stop_breached: trigger {trigger:.2f} >= LTP {float(last_price):.2f}"
-        logger.warning("GTT stop for %s not placed — %s", symbol, msg)
+        logger.warning("GTT stop for %s not placed — %s", symbol, msg, extra=book_detail("GTT stop not placed: breached"))
         return {**base, "success": False, "action": "rejected", "error": "stop_breached",
                 "detail": msg, "last_price": last_price}
     lp_for_api = float(last_price) if last_price else trigger
@@ -302,7 +311,7 @@ def place_or_update_stop_gtt(
     # Dedupe: keep the first, delete the rest.
     for extra in current[1:]:
         delete_stop_gtt(kite, extra["id"], symbol=symbol, exchange=exchange,
-                        quantity=extra["quantity"], reason="duplicate")
+                        quantity=extra["quantity"], reason="duplicate", notify=notify)
     keep = current[0] if current else None
 
     try:
@@ -318,8 +327,8 @@ def place_or_update_stop_gtt(
                 orders=orders,
             )
             logger.info("GTT stop modified: %s qty=%d trigger %.2f -> %.2f (id=%s)",
-                        symbol, quantity, keep["trigger"], trigger, keep["id"])
-            _notify(symbol, exchange, quantity, trigger, keep["id"], "GTT MODIFIED")
+                        symbol, quantity, keep["trigger"], trigger, keep["id"], extra=book_detail())
+            _notify(symbol, exchange, quantity, trigger, keep["id"], "GTT MODIFIED", notify=notify)
             return {**base, "success": True, "action": "modified", "trigger_id": keep["id"],
                     "previous_trigger": keep["trigger"], "error": None}
 
@@ -329,25 +338,27 @@ def place_or_update_stop_gtt(
         )
         trigger_id = (resp or {}).get("trigger_id") if isinstance(resp, dict) else resp
         logger.info("GTT stop placed: %s qty=%d trigger=%.2f limit=%.2f (id=%s)",
-                    symbol, quantity, trigger, limit, trigger_id)
-        _notify(symbol, exchange, quantity, trigger, trigger_id, "GTT PLACED")
+                    symbol, quantity, trigger, limit, trigger_id, extra=book_detail())
+        _notify(symbol, exchange, quantity, trigger, trigger_id, "GTT PLACED", notify=notify)
         return {**base, "success": True, "action": "placed", "trigger_id": trigger_id, "error": None}
     except Exception as exc:
-        logger.error("GTT stop placement failed for %s: %s", symbol, exc)
-        _notify(symbol, exchange, quantity, trigger, None, "GTT FAILED", error=str(exc))
+        logger.error("GTT stop placement failed for %s: %s", symbol, exc,
+                     extra=book_detail(f"GTT stop placement failed ({type(exc).__name__})"))
+        _notify(symbol, exchange, quantity, trigger, None, "GTT FAILED", error=str(exc), notify=notify)
         return {**base, "success": False, "action": "rejected", "error": str(exc)}
 
 
 def delete_stop_gtt(kite, trigger_id, symbol: str = "", exchange: str = "NSE",
-                    quantity: int = 0, reason: str = "") -> dict:
-    """Delete one GTT by id (best-effort persist/email)."""
+                    quantity: int = 0, reason: str = "", notify: bool = True) -> dict:
+    """Delete one GTT by id (best-effort persist; email unless ``notify`` is False)."""
     try:
         kite.delete_gtt(trigger_id)
-        logger.info("GTT stop deleted: %s id=%s (%s)", symbol, trigger_id, reason or "requested")
-        _notify(symbol, exchange, quantity, 0.0, trigger_id, f"GTT DELETED {reason}".strip())
+        logger.info("GTT stop deleted: %s id=%s (%s)", symbol, trigger_id, reason or "requested", extra=book_detail())
+        _notify(symbol, exchange, quantity, 0.0, trigger_id, f"GTT DELETED {reason}".strip(), notify=notify)
         return {"success": True, "trigger_id": trigger_id}
     except Exception as exc:
-        logger.warning("GTT delete failed for %s id=%s: %s", symbol, trigger_id, exc)
+        logger.warning("GTT delete failed for %s id=%s: %s", symbol, trigger_id, exc,
+                       extra=book_detail(f"GTT delete failed ({type(exc).__name__})"))
         return {"success": False, "trigger_id": trigger_id, "error": str(exc)}
 
 
@@ -384,6 +395,7 @@ def reconcile_stop_gtts(
     scope: Optional[Iterable[str]] = None,
     ticks: Optional[Mapping[str, float]] = None,
     floors: Optional[Mapping[str, float]] = None,
+    notify: bool = True,
 ) -> dict:
     """Make every CNC holding carry exactly one stop GTT at the held quantity.
 
@@ -406,6 +418,9 @@ def reconcile_stop_gtts(
         Each symbol's NSE tick (default: Kite's instruments dump).
     floors : {symbol: price}
         The next session's lower circuit per symbol: no stop limit below it.
+    notify : bool
+        False: no email per GTT placed, modified or deleted (each is still
+        persisted); the caller reports them (the live session's email).
 
     Returns a report dict with lists: placed, modified, unchanged, deleted,
     missing_stop, breached, errors, tick_fallback (symbols priced on the
@@ -450,7 +465,8 @@ def reconcile_stop_gtts(
             trigger = ltps[sym] * (1.0 - float(default_stop_pct) / 100.0)
         if trigger is None or trigger <= 0:
             report["missing_stop"].append(sym)
-            logger.warning("GTT reconcile: %s (qty=%d) has no stop and no stop level known", sym, qty)
+            logger.warning("GTT reconcile: %s (qty=%d) has no stop and no stop level known", sym, qty,
+                           extra=book_detail("GTT reconcile: a holding has no stop and no stop level known"))
             continue
         tick, known = tick_for(sym, trigger, ticks)
         if not known:
@@ -458,11 +474,11 @@ def reconcile_stop_gtts(
         res = place_or_update_stop_gtt(
             kite, sym, qty, trigger, last_price=ltps.get(sym) or None, exchange=exchange,
             limit_buffer_pct=limit_buffer_pct, existing=existing, tick=tick,
-            limit_floor=(floors or {}).get(sym),
+            limit_floor=(floors or {}).get(sym), notify=notify,
         )
         if res["success"]:
-            report[res["action"]].append({"symbol": sym, "quantity": qty,
-                                          "trigger": res["trigger"], "trigger_id": res["trigger_id"]})
+            report[res["action"]].append({"symbol": sym, "quantity": qty, "trigger": res["trigger"],
+                                          "limit": res["limit"], "trigger_id": res["trigger_id"]})
         elif res.get("error") == "stop_breached":
             report["breached"].append({"symbol": sym, "quantity": qty, "trigger": res["trigger"],
                                        "last_price": res.get("last_price")})
@@ -475,8 +491,9 @@ def reconcile_stop_gtts(
             if sym in held or (managed is not None and sym not in managed):
                 continue
             for g in glist:
-                if delete_stop_gtt(kite, g["id"], sym, exchange, g["quantity"], "orphan")["success"]:
-                    report["deleted"].append({"symbol": sym, "trigger_id": g["id"]})
+                if delete_stop_gtt(kite, g["id"], sym, exchange, g["quantity"], "orphan", notify=notify)["success"]:
+                    report["deleted"].append({"symbol": sym, "quantity": g["quantity"], "trigger": g["trigger"],
+                                              "limit": g["limit"], "trigger_id": g["id"]})
 
     logger.info(
         "GTT reconcile: placed=%d modified=%d unchanged=%d deleted=%d missing=%d breached=%d errors=%d "

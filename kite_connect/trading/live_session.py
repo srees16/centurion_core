@@ -1828,6 +1828,16 @@ def _traded_since_start(book) -> Optional[float]:
     return float((done["quantity"].astype(float) * done["fill_price"].astype(float)).abs().sum())
 
 
+def gtt_rows(results: List[dict]) -> List[dict]:
+    """Tonight's stop GTT changes as rows of the live email's order table, one per GTT placed, modified or deleted
+    (owner's ask 29 Dec 2026: the first night's 18 stops came as 18 emails; one email, as LEM1 did for orders)."""
+    rep = next((r.get("report") or {} for r in results if r.get("type") == "gtt_reconcile"), {})
+    return [{"symbol": g.get("symbol"), "side": "SELL", "quantity": g.get("quantity"), "limit": g.get("limit"),
+             "stop": g.get("trigger"), "status": f"GTT {action.upper()}", "reason": "stop" if action != "deleted"
+             else "no longer held"}
+            for action in ("placed", "modified", "deleted") for g in rep.get(action) or []]
+
+
 def _email(report: dict, dep, snap: dict, capital: float, schema: str, label: str = "") -> None:
     try:
         from services.notifications.manager import NotificationManager
@@ -1852,7 +1862,7 @@ def _email(report: dict, dep, snap: dict, capital: float, schema: str, label: st
                                      "limit": r.get("limit_price"),
                                      "stop": stops.get(r.get("symbol")) if str(r.get("side")).upper() == "BUY" else None,
                                      "status": f"{r.get('status')}: {r['error']}" if r.get("error") else r.get("status"),
-                                     "reason": r.get("reason") or ""} for r in orders],
+                                     "reason": r.get("reason") or ""} for r in orders] + gtt_rows(report["results"]),
             "notes": list(report["notes"]), "alerts": list(report["alerts"]),
             "drawdown_rule": (f"{plan.drawdown_state} · {plan.drawdown_pct:.1f}% below the episode peak"
                               if plan is not None and dep.drawdown_rule is not None else None),
