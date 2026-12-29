@@ -1351,13 +1351,15 @@ class EngineExecutor:
         if floors is None:
             results.append({"mode": "preflight", "type": "preflight", "success": False,
                             "error": "quotes unavailable: stop GTT limits set without the lower-circuit floor"})
+        # no email per GTT: the nightly report lists every one placed, modified or deleted (owner's ask 29 Dec 2026)
         if self._stop_scope_fn is not None:
             quantities, scope = self._stop_scope_fn()
             scope = sorted({name(x) for x in scope} | set(scope) | {f"{x}-BE" for x in scope})
             report = gtt_stops.reconcile_stop_gtts(self.kite, stops=stops, scope=scope, ticks=ticks, floors=floors,
-                                                   quantities={name(x): q for x, q in quantities.items()})
+                                                   quantities={name(x): q for x, q in quantities.items()},
+                                                   notify=False)
         else:
-            report = gtt_stops.reconcile_stop_gtts(self.kite, stops=stops, ticks=ticks, floors=floors)
+            report = gtt_stops.reconcile_stop_gtts(self.kite, stops=stops, ticks=ticks, floors=floors, notify=False)
         results.append({"mode": "live", "type": "gtt_reconcile", "success": not report.get("errors"),
                         "report": report})
         return results

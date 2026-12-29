@@ -296,6 +296,70 @@ def test_the_engine_sends_no_email_per_order_and_a_manual_order_still_does(gate,
     assert real(broker, **LIMIT)["success"] is True and emails == ["RELIANCE"]
 
 
+def test_the_nights_stop_gtts_send_no_email_each_and_are_rows_of_the_live_email(gate, monkeypatch):
+    """Owner's ask 29 Dec 2026: the first night with holdings placed 18 stop GTTs and sent 18 emails beside the
+    nightly report (LEM1 had stopped only the orders' emails).  The engine's GTTs are still recorded, send no email
+    of their own, and are rows of the one live email; the real renderer runs, only the send is stubbed."""
+    from kite_connect.trading import gtt_stops, live_session
+    from kite_connect.trading.nse_engine_executor import ExecutionPlan, StopInstruction
+    from nse_engine.deployment import load_deployment
+    from services.notifications.manager import NotificationManager
+
+    reconcile, emails, recorded, pages = gtt_stops.reconcile_stop_gtts, [], [], []
+    ex, _ = _capped_executor(monkeypatch)
+    monkeypatch.setattr(gtt_stops, "reconcile_stop_gtts", reconcile)       # the real one, on the stub broker below
+    monkeypatch.setattr(gtt_stops, "_kill_switch_active", lambda: False)
+    monkeypatch.setattr(gate, "_send_order_email", lambda *a, **k: emails.append(a[0]))
+    monkeypatch.setattr(gate, "_persist_to_db", lambda *a, **k: recorded.append((a[0], k["status_text"])))
+    monkeypatch.setattr(NotificationManager, "_send_html_email",
+                        staticmethod(lambda subject, html: pages.append(html) or True))
+
+    class Kite:
+        def __init__(self):
+            self.gtts = {7: {"id": 7, "type": "single", "status": "active",
+                             "condition": {"exchange": "NSE", "tradingsymbol": "OLD", "trigger_values": [80.0]},
+                             "orders": [{"exchange": "NSE", "tradingsymbol": "OLD", "transaction_type": "SELL",
+                                         "quantity": 4, "order_type": "LIMIT", "product": "CNC", "price": 78.4}]}}
+
+        def orders(self):
+            return []
+
+        def holdings(self):
+            return [{"tradingsymbol": s, "exchange": "NSE", "quantity": q, "t1_quantity": 0}
+                    for s, q in (("AAA", 10), ("BBB", 6))]
+
+        def positions(self):
+            return {"net": []}
+
+        def ltp(self, keys):
+            return {k: {"last_price": 100.0} for k in keys}
+
+        def get_gtts(self):
+            return list(self.gtts.values())
+
+        def place_gtt(self, **kw):
+            return {"trigger_id": 900 + len(recorded)}
+
+        def delete_gtt(self, trigger_id):
+            self.gtts.pop(trigger_id)
+
+    ex.kite = Kite()
+    ex._stop_scope_fn = lambda: ({"AAA": 10, "BBB": 6}, ["AAA", "BBB", "OLD"])   # the live book's: its own stocks
+    results = ex._execute_live(ExecutionPlan(as_of=pd.Timestamp("2026-12-29"), equity=300_000.0, cash=46_000.0,
+                                             stop_instructions=[StopInstruction("AAA", 10, 90.0),
+                                                                StopInstruction("BBB", 6, 85.0)]))
+    assert emails == [], "no email per GTT from the engine's batch"
+    assert recorded == [("AAA", "GTT PLACED"), ("BBB", "GTT PLACED"), ("OLD", "GTT DELETED orphan")]
+    report = {"mode": "live", "session": "2026-12-29", "results": results, "fills": [], "external": [],
+              "plan": None, "notes": [], "alerts": []}
+    snap = {"equity": 300_000.0, "cash": 46_000.0, "cumulative_pnl": 0.0, "cumulative_pnl_pct": 0.0,
+            "max_drawdown_pct": 0.0, "open_positions": 2}
+    live_session._email(report, load_deployment("config/nse_engine_deployed.json"), snap, 300_000.0, "live")
+    assert len(pages) == 1
+    assert [r["status"] for r in live_session.gtt_rows(results)] == ["GTT PLACED", "GTT PLACED", "GTT DELETED"]
+    assert all(text in pages[0] for text in ("AAA", "BBB", "OLD", "GTT PLACED", "GTT DELETED", "88.20"))
+
+
 def test_a_runaway_session_sends_no_buy_and_still_exits(monkeypatch):
     """Golden-target review's session cap, on a stub broker: a stock BUY far above the book's largest position (a
     quantity bug) refuses every BUY that session, live and in the dry run; the exits still go.  A full book

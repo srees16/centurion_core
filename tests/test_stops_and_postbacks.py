@@ -191,7 +191,8 @@ def test_reconcile_gives_every_holding_one_stop_and_clears_orphans(gtt_env):
     assert [(r["symbol"], r["trigger"]) for r in rep["modified"]] == [("B", 45.0)]   # own trigger kept, stale limit re-priced
     assert rep["missing_stop"] == ["C"]                                       # no stop known, no default
     assert [r["symbol"] for r in rep["breached"]] == ["E"]                   # 41 >= LTP 40: not placed, reported
-    assert rep["deleted"] == [{"symbol": "D", "trigger_id": 2}] and 3 in k.gtts   # X is outside the scope: untouched
+    assert rep["deleted"] == [{"symbol": "D", "quantity": 2, "trigger": 20.0, "limit": 19.6, "trigger_id": 2}]
+    assert 3 in k.gtts                                                        # X is outside the scope: untouched
     assert rep["tick_fallback"] == [] and rep["errors"] == []
 
 
@@ -199,7 +200,8 @@ def test_reconcile_caps_a_book_at_the_broker_holding_and_fails_loudly_when_blind
     gs, _ = gtt_env
     k = _GttKite(holdings=[{"tradingsymbol": "A", "exchange": "NSE", "quantity": 6, "t1_quantity": 0}], ltp={"A": 100.0})
     rep = gs.reconcile_stop_gtts(k, stops={"A": 90.0, "Z": 50.0}, quantities={"A": 10, "Z": 3}, ticks={"A": 0.01})
-    assert rep["placed"] == [{"symbol": "A", "quantity": 6, "trigger": 90.0, "trigger_id": 901}]   # 10 asked, 6 held
+    assert rep["placed"] == [{"symbol": "A", "quantity": 6, "trigger": 90.0, "limit": 88.2,          # 10 asked, 6 held
+                              "trigger_id": 901}]
     blind = gs.reconcile_stop_gtts(_GttKite(fail={"get_gtts"}), stops={"A": 90.0}, ticks={})
     assert blind["errors"][0]["symbol"] == "*" and "broker fetch failed" in blind["errors"][0]["error"]
     fallback = gs.reconcile_stop_gtts(k, stops={"A": 90.0}, ticks={})
