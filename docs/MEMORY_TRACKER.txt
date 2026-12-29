@@ -435,6 +435,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      26 Dec), and the Kite login that morning.  DONE 26 Dec 12:59 IST: CENTURION_LIVE_MODE set to live (read back
      13:05; override and kill switch unset, canary drift action dry-run).  DONE 28 Dec: the Kite login (your
      word, before noon).  The first live session runs about 19:00; say "check the first live session" on 29 Dec.
+     DONE 29 Dec 16:40 (Claude, read-only): 28 Dec session clean (18 buys sent, 1 skipped, 0 alerts, 1 email);
+     all 18 filled at the 29 Dec 09:00 open, 6 bps over the decision close, every one under its limit; no stop
+     touched; stop GTTs go on at tonight's session.  Found: two kinds of log line escape the counts-only rule
+     on Actions (LOG1, built 29 Dec, uncommitted: merge before 18:30 IST to cover tonight's session).
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
      DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
@@ -2092,6 +2096,18 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+29 Dec  LOG1 Counts only on Actions, for orders and email addresses too (your "implement the recommended fix A";
+             uncommitted).  Found reading the first live session's run (28 Dec): its public log named each of the
+             18 orders with its quantity (database/service.py's order record, never tagged book_detail) and the
+             owner's address 18 times (the per-order email line, gone since LEM1); every email sent from a run that
+             never installs the handlers' filter (login reminder, daily summary) printed the address once.  Built:
+             the order record prints "Persisted order record: <side> <status>" on Actions; public_log's filter
+             masks any address in any line; services/notifications masks its loggers' addresses at load, on
+             Actions only, so every run that sends email is covered.  Local runs print in full.  Test
+             test_on_actions_no_order_detail_or_address_reaches_the_log (test_paper_book.py); drills: three, each
+             breaks it; fast suite on the core install 1,322 passed, 106 skipped, none failed; ruff no worse.
+             Not covered: the logs already written (B, your call), and print() output.  The address is in the
+             repository's commit authors anyway (PUB2/PUB3).
 29 Dec  DH1 Taleb, "Dynamic Hedging" (1997; research_inbox scan, 516 pages OCR'd and read in full; no published
              code, only a printed Mathematica snippet, p. 477).  Desk study with three behaviour-neutral additions,
              no trial, recorded hashes unchanged (deployed 679cbd0c).  Fits the stock book: a stop is a barrier

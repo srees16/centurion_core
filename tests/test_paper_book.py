@@ -503,6 +503,58 @@ class TestFailedWrites:
         assert logged(on_actions=True) == ["Cloud sync position failed (OperationalError)"]
         assert "RELIANCE" in logged(on_actions=False)[0], "run locally, the full error still prints"
 
+    def test_on_actions_no_order_detail_or_address_reaches_the_log(self, monkeypatch, caplog):
+        """LOG1: the first live night's public log named each order (symbol, quantity) and the owner's address;
+        so does every email from a run that never installs the handlers' filter (the login reminder, the daily
+        summary).  On Actions: an order prints as its side and status, and no line holds an address."""
+        import importlib
+        import logging
+        from contextlib import contextmanager
+        from types import SimpleNamespace
+
+        import database.service as dbs
+        from kite_connect.trading.public_log import AddressMaskFilter, PublicLogFilter
+        from services import notifications
+
+        @contextmanager
+        def no_database(_self):
+            yield SimpleNamespace(add=lambda record: None, commit=lambda: None)
+
+        monkeypatch.setattr(dbs.DatabaseService, "session_scope", no_database)
+        mailer = logging.getLogger("services.notifications.manager")
+        monkeypatch.setattr(mailer, "filters", [f for f in mailer.filters if not isinstance(f, AddressMaskFilter)])
+        caplog.set_level(logging.INFO)
+
+        class Keep(logging.Handler):
+            def __init__(self):
+                super().__init__()
+                self.lines = []
+            def emit(self, record):
+                self.lines.append(record.getMessage())
+
+        def logged(on_actions: bool, handlers_filtered: bool) -> list:
+            monkeypatch.setenv("GITHUB_ACTIONS", "true" if on_actions else "false")
+            importlib.reload(notifications)                   # what loading the mailer does
+            handler = Keep()
+            if handlers_filtered:                             # the live session and the paper run install it
+                handler.addFilter(PublicLogFilter())
+            logging.getLogger().addHandler(handler)
+            try:
+                object.__new__(dbs.DatabaseService).save_single_order("ANANDRATHI", "NSE", "BUY", 9, "LIMIT", "CNC",
+                                                                      price=2507.6, order_id="1")
+                mailer.info("Email sent: %s → %s", "Kite login", "owner@example.com")
+                logging.getLogger("database.service").warning("bounced: %s", "owner@example.com")
+            finally:
+                logging.getLogger().removeHandler(handler)
+            return handler.lines
+
+        assert logged(on_actions=False, handlers_filtered=False) == [
+            "Persisted order record: BUY ANANDRATHI placed x9", "Email sent: Kite login → owner@example.com",
+            "bounced: owner@example.com"], "run locally, every line prints in full"
+        assert logged(on_actions=True, handlers_filtered=False)[1] == "Email sent: Kite login → <address>"
+        assert logged(on_actions=True, handlers_filtered=True) == [
+            "Persisted order record: BUY placed", "Email sent: Kite login → <address>", "bounced: <address>"]
+
 
 class TestUnusableNumbers:
     """RB4: G4 (RA1's input) never judges a book on equity that is missing, infinite or not positive, or on an
