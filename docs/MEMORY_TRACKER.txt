@@ -441,7 +441,16 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      on Actions (LOG1: on main #380-#381, deployed 29 Dec 20:08 IST, after that night's 19:00 run).
      29 Dec session (read 20:45): 18 fills booked, 18 stop GTTs placed (0 errors), 0 orders, 2 alerts (in the
      email); ledger 18 positions.  Found: gtt_stops._notify emails every GTT placed, modified or deleted (18
-     emails that night, apart from the live email): folded into the live email (LEM2, 29 Dec, uncommitted).
+     emails that night, apart from the live email): folded into the live email (LEM2, on main #382-#383).
+     Read again 21:45 (Claude, read-only): 18 stop GTTs on Kite, each at the book's quantity, trigger and
+     limit (tick-rounded).  The 2 alerts: one of the book's stocks shows the broker 24 shares above the
+     ledger (yours, which arrived the day the book bought it, so not recorded as yours); the book uses its own
+     and alerts nightly until YOU run the owner reconcile (command in chat 29 Dec; owner Neon URL), before
+     30 Dec 19:00.  First run (29 Dec ~21:45) did not save (ledger last written 19:09, no mark), though it
+     printed its usual answer (RC1): run it again, then say "rerun done".  DONE 29 Dec 22:32 IST (your
+     rerun, owner role): the ledger holds the mark, nothing booked, the book unchanged (18 positions, 18
+     stops); with Kite's figure tonight the 30 Dec session counts your shares as yours: no alert expected.
+     Left: RC1 and STEP-DOWN (section 8, 29 Dec) to main, PRs as before; no deadline.
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
      DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
@@ -2099,24 +2108,38 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
-29 Dec  LEM2 The night's stop GTTs in the one live email (your ask 29 Dec, after 18 separate emails for the 18
-             stops placed that night; uncommitted).  Found: gtt_stops._notify emails every GTT placed, modified or
+29 Dec  RC1  The owner reconcile fails loudly when its write is refused (your "yes, make the reconcile fail
+             loudly"; not on main).  Found checking your reconcile of a shared stock: the ledger was untouched
+             (last written by the 19:09 session, no personal_check), yet the command had printed its usual answer:
+             database/paper_cloud.py's sync_fills and sync_state only log a warning and return False, and
+             live_session.main's --reconcile ignored both.  Built: a refused fill write stops before the ledger;
+             a refused ledger write says so; either prints "RECONCILE NOT SAVED: ..." to stderr, nothing on
+             stdout, exit 1.  Test test_a_manual_reconcile_that_could_not_save_fails_and_says_so
+             (test_live_session.py); drills: two, each breaks it; fast suite with GITHUB_ACTIONS=true 1,324
+             passed, 106 skipped, none failed; ruff no worse.  Committed 92a81bb on feature/upgrades, no PR yet.
+             Then STEP-DOWN (your "yes, make the step-down clear fail loudly"; uncommitted): --clear-mc-step-down
+             ignored its write the same way, so a refused clear printed "cleared" while rule D kept blocking buys;
+             now "STEP-DOWN NOT CLEARED: ..." to stderr, nothing on stdout, exit 1.  Test
+             test_a_step_down_clear_that_could_not_save_fails_and_says_so; drill breaks it; fast suite with
+             GITHUB_ACTIONS=true 1,325 passed, 106 skipped, none failed; ruff no worse (167 before and after).
+29 Dec  LEM2 The night's stop GTTs in the one live email (your ask 29 Dec, after 18 separate emails for the 18 stops
+             placed that night; on main #382-#383).  Found: gtt_stops._notify emails every GTT placed, modified or
              deleted, and the live email listed none (its order table had orders only); LEM1 had stopped only the
              orders' emails.  Built: notify (default on) on place_or_update_stop_gtt, delete_stop_gtt and
              reconcile_stop_gtts: off, each GTT is still persisted, with no email of its own; the executor's live
              reconcile passes off (both branches); live_session.gtt_rows adds one row per GTT placed, modified or
-             deleted (side SELL, quantity, limit, trigger as the stop, status "GTT PLACED" etc.) to the email's
-             order table; the funds line is unchanged (GTTs are not tonight's orders).  The reconcile report's
-             entries now carry the limit, deletions their quantity, trigger and limit.  The app's manual GTTs keep
-             their emails.  Also LOG1's gap: gtt_stops' lines naming a stock (placed, modified, deleted, failed)
-             printed in full on Actions (18 that night): now counts only or dropped there.  Test
-             test_the_nights_stop_gtts_send_no_email_each_and_are_rows_of_the_live_email (test_live_executor.py,
-             the live book's scoped branch, real renderer); drills: three, each breaks it; two reconcile asserts in
+             deleted (side SELL, quantity, limit, trigger as the stop, status "GTT PLACED" etc.) to the email's order
+             table; the funds line is unchanged (GTTs are not tonight's orders).  The reconcile report's entries now
+             carry the limit, deletions their quantity, trigger and limit.  The app's manual GTTs keep their
+             emails.  Also LOG1's gap: gtt_stops' lines naming a stock (placed, modified, deleted, failed) printed in
+             full on Actions (18 that night): now counts only or dropped there.  Test
+             test_the_nights_stop_gtts_send_no_email_each_and_are_rows_of_the_live_email (test_live_executor.py, the
+             live book's scoped branch, real renderer); drills: three, each breaks it; two reconcile asserts in
              test_stops_and_postbacks.py take the new keys; fast suite with GITHUB_ACTIONS=true 1,323 passed, 106
-             skipped, none failed; ruff no worse except two List hints matching the file.  Not covered: a
-             duplicate GTT deleted while deduping is persisted but not listed in the email.
+             skipped, none failed; ruff no worse except two List hints matching the file.  Not covered: a duplicate GTT
+             deleted while deduping is persisted but not listed in the email.
 29 Dec  LOG1 Counts only on Actions, for orders and email addresses too (your "implement the recommended fix A";
-             uncommitted).  Found reading the first live session's run (28 Dec): its public log named each of the
+             on main #380-#381).  Found reading the first live session's run (28 Dec): its public log named each of the
              18 orders with its quantity (database/service.py's order record, never tagged book_detail) and the
              owner's address 18 times (the per-order email line, gone since LEM1); every email sent from a run that
              never installs the handlers' filter (login reminder, daily summary) printed the address once.  Built:
@@ -2128,7 +2151,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              Not covered: the logs already written (B, your call), and print() output.  The address is in the
              repository's commit authors anyway (PUB2/PUB3).  CI failed the test on #380: on Actions an earlier test
              leaves the filter on pytest's own handlers, which saw the lines first; the test now listens at the two
-             source loggers (the full fast suite with GITHUB_ACTIONS=true: 1,322 passed, 106 skipped).
+             source loggers (the full fast suite with GITHUB_ACTIONS=true: 1,322 passed, 106 skipped).  B DONE
+             29 Dec 21:35 (your yes): the logs of the 28 and 29 Dec 19:00 runs (the live sessions) deleted; GitHub
+             answers 404 for both runs and their 6 jobs, the runs stay listed.  Other runs' logs keep the address
+             once each (login reminder, daily summary) until LOG1's first nights; no picks in them.
 29 Dec  DH1 Taleb, "Dynamic Hedging" (1997; research_inbox scan, 516 pages OCR'd and read in full; no published
              code, only a printed Mathematica snippet, p. 477).  Desk study with three behaviour-neutral additions,
              no trial, recorded hashes unchanged (deployed 679cbd0c).  Fits the stock book: a stop is a barrier

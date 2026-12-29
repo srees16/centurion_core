@@ -82,6 +82,7 @@ import json
 import logging
 import math
 import os
+import sys
 import tempfile
 import threading
 from datetime import datetime, timezone
@@ -1966,7 +1967,10 @@ def main(argv=None) -> int:
             ap.error("--clear-mc-step-down needs a reason")
         cbook = live_book(acct.schema if acct else None)
         was = cbook.read_state().get(MC_STEP_DOWN_KEY)
-        cbook.sync_state({MC_STEP_DOWN_KEY: ""})
+        if not cbook.sync_state({MC_STEP_DOWN_KEY: ""}):     # a refused write only logs a warning (as RC1's reconcile)
+            print("STEP-DOWN NOT CLEARED: the write was refused, so rule D still blocks new buys. "
+                  "Run it again with CENTURION_DATABASE_URL set to the owner's (write) URL.", file=sys.stderr)
+            return 1
         print(json.dumps({"cleared": bool(was), "reason": args.clear_mc_step_down.strip()[:200]}))
         return 0
     if args.reconcile:
@@ -1986,8 +1990,17 @@ def main(argv=None) -> int:
         led = load_ledger(rbook.read_state(), None)
         led, rows = manual_reconcile(led, items, pd.Timestamp(datetime.now(timezone.utc).date()),
                                      load_deployment().engine.costs.dp_charge_inr)
-        rbook.sync_fills(rows)
-        rbook.sync_state({LIVE_LEDGER_KEY: json.dumps(led)})
+        # a refused write only logs a warning (database.paper_cloud), so the answer below looked like a save
+        # (29 Dec 2026: a reconcile run with the read-only role printed it, and the alert came back)
+        if not rbook.sync_fills(rows):
+            print("RECONCILE NOT SAVED: the fill rows could not be written, so the ledger was left as it was. "
+                  "Run it again with CENTURION_DATABASE_URL set to the owner's (write) URL.", file=sys.stderr)
+            return 1
+        if not rbook.sync_state({LIVE_LEDGER_KEY: json.dumps(led)}):
+            print("RECONCILE NOT SAVED: the ledger could not be written"
+                  + (" (its fill rows were; a re-run skips them)" if rows else "")
+                  + ". Run it again with CENTURION_DATABASE_URL set to the owner's (write) URL.", file=sys.stderr)
+            return 1
         print(json.dumps({"reconciled": [f"{r['side']} {r['symbol']} x{r['quantity']} @ {r['fill_price']}" for r in rows],
                           "positions": {s: led["positions"].get(s, 0) for s in items}}))
         return 0
