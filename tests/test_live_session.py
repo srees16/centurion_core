@@ -513,6 +513,25 @@ def test_a_manual_reconcile_from_the_command_line_books_the_difference(night, ca
     assert json.loads(night.book.state[night.ls.LIVE_LEDGER_KEY])["positions"] == {"INFY": 6, "TCS": 2}
 
 
+def test_a_manual_reconcile_that_could_not_save_fails_and_says_so(night, capsys, monkeypatch):
+    """29 Dec 2026: the owner's reconcile printed its usual answer while Neon refused the write (the book only logs
+    a warning), so it looked saved and the alert came back the next night.  A refused write now fails the command,
+    with no answer on stdout; refused fill rows leave the ledger untouched."""
+    import json
+
+    before = json.dumps(_ledger(positions={"INFY": 10, "SAILIFE": 3}, entries={"INFY": EVE}, personal={}))
+    night.book.state[night.ls.LIVE_LEDGER_KEY] = before
+    monkeypatch.setattr(night.book, "sync_state", lambda values: False)
+    assert night.ls.main(["--reconcile", "SAILIFE=3@2229.6"]) == 1         # nothing to book: only the ledger write
+    out, err = capsys.readouterr()
+    assert out == "" and "RECONCILE NOT SAVED: the ledger could not be written." in err
+    monkeypatch.setattr(night.book, "sync_fills", lambda rows: False)
+    assert night.ls.main(["--reconcile", "INFY=6@1100"]) == 1
+    out, err = capsys.readouterr()
+    assert out == "" and "fill rows could not be written" in err
+    assert night.book.state[night.ls.LIVE_LEDGER_KEY] == before and night.book.fills == []
+
+
 def test_clearing_the_step_down_needs_a_reason(night, capsys):
     from nse_engine.capital_ladder import MC_STEP_DOWN_KEY
 
