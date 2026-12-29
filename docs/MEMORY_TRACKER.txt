@@ -191,6 +191,14 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  3. DECISIONS TAKEN (27 Sep)
 --------------------------------------------------------------------------------
+  U56  (29 Dec) Your own trades in the book's Kite account (your ask: trade your holdings beside Centurion without
+       disturbing its picks; your answers to Claude's four questions).  (1) You sell existing holdings and make a
+       few new buys, funded with money added on top of the book's Rs 3 lakh; the live email's funds line shows the
+       part of Zerodha's cash beyond the book's, free for your trades (OWN1).  (2) GTTs of your own: rare, and
+       never on a stock the book holds (the engine keeps one stop per stock and takes over or deletes another).
+       Your word: no buys of stocks Centurion holds or orders; more than needed (HOLD1A counts a buy placed
+       outside the engine as yours).  (3) The email's note on stocks you both hold (book N, yours M) stays as is.
+       (4) A separate Zerodha account only if needed: not needed for this (it would only separate tax lots).
   U55  (28 Dec) The futures book, levered and hedged (your ask 27 Dec: refine it for use soon at 1.75x, by Zerodha
        leverage or fresh capital, hedged against its deeper drawdowns; your answers to Claude's four questions).
        (1) Sharpe first, at a good CAGR: leverage only where it raises Sharpe (GTR9 stands; on record 1.75x lowers
@@ -476,9 +484,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      BHEL).  live_session's rule: holding an engine stock personally as well is not supported (the broker cannot
      tell whose shares are whose: sales and first-in-first-out tax lots mix).  Your call 30 Nov: no separate
      account; the Rs 3 lakh (D3) goes in as go-live nears.  DONE 30 Nov (HOLD1A, section 8, your ask): the live
-     book keeps your shares apart and sells only its own.  Your house rules: no stop GTTs of your own on the
-     book's stocks (one stop per stock; you have none); leave the Rs 3 lakh unspent; your own AMO buys share the
-     09:15 cash with the engine's; tax lots still mix (oldest-first per demat account).
+     book keeps your shares apart and sells only its own.  Your house rules (U56, 29 Dec): trade your own
+     holdings freely; fund your buys on top of the book's cash (the email's funds line shows yours beyond the
+     book's); a stock the book also holds (the email's note "also held by you"): sell at most yours, and no stop
+     GTT of your own on it; tax lots still mix (oldest-first per demat account).
  >>> D3 (27 Nov): FUNDED 24 Dec (Kite read 11:05: cash about Rs 3.01 lakh, all of it the book's; a buy of your
      own from this account takes the book's cash).  The canary's first live session is
      Mon 28 Dec 19:00 (U45; RA1 ACCEPT 15 Dec), on your go-ahead.  Between the 24 Dec dry run and 28 Dec 19:00, set
@@ -2083,6 +2092,17 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+29 Dec  OWN1 Your own trades beside the live book (U56).  Found already in place (HOLD1A, 30 Nov): any trade without
+             the engine's NE tag is yours (a buy; a sale up to your count, past it the book's), the stop GTT check
+             touches only the book's stocks, MIS trades are ignored, and the email notes each stock you both hold
+             (book N, yours M).  Live ledger, 29 Dec (read-only, counts only): 109 of your stocks recorded; 2 of
+             the 28 Dec buys are yours too.  Left by the shared account: cash (your buys below the book's cash
+             shrink its plan, with an alert), one stop GTT per stock, Kite's single combined quantity, tax lots.
+             Built: live_session.funds_line adds "X of it yours beyond the book's" (or "short of the book's by X")
+             to its Zerodha cash part, Kite's live balance less the book's cash, both after today's fills, within
+             the alert's Rs 1 (U50: merged, no new line).  Check: test_the_live_email_shows_tonights_orders_and_
+             the_funds_they_use extended; drills (no tolerance; the book's cash ignored) each failed it; fast
+             suite 1,300 passed, 107 skipped; ruff no worse.  Not built: GTT ownership (your GTTs are rare).
 28 Dec  KAL1 Kalman filter video (one-dimensional: hidden value plus noise, gain P / (P + R); your transcript; desk,
              no trial, no repo code, scratch code and its 35 checks deleted).  Once its gain settles it is an EWMA with
              alpha = gain (checked to 1e-6), and only Q / R moves the guess, so EWMAC already holds it.  Fitted to

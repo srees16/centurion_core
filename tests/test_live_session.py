@@ -800,7 +800,8 @@ def test_the_live_reference_funds_as_live_does(panel, monkeypatch):
 def test_the_live_email_shows_tonights_orders_and_the_funds_they_use():
     """Owner's ask 28 Dec 2026, merged into the email's capital line (U50): tonight's accepted orders at their
     limits, the value filled since go-live, funds utilised and available once they fill (the two add up to
-    equity), and Zerodha's cash; a part that cannot be read is left out."""
+    equity), and Zerodha's cash with what of it is yours beyond the book's, free for your own trades (U56,
+    29 Dec); a part that cannot be read is left out."""
     from types import SimpleNamespace
 
     from kite_connect.trading.live_session import _traded_since_start, funds_line
@@ -810,7 +811,10 @@ def test_the_live_email_shows_tonights_orders_and_the_funds_they_use():
               {"side": "BUY", "quantity": 7, "limit_price": 50.0, "success": False}]      # refused: not counted
     assert funds_line(orders, 300_000.0, 20_000.0, 21_500.0, 290_000.0) == (
         "tonight's orders buy 1,010 / sell 1,000 · traded since go-live 290,000 · funds utilised 280,010 · "
-        "available 19,990 · Zerodha cash 21,500 before tonight's orders")
+        "available 19,990 · Zerodha cash 21,500 before tonight's orders, 1,500 of it yours beyond the book's")
+    tail = lambda broker: funds_line([], 0.0, 20_000.0, broker, None).split(" · ")[-1]
+    assert tail(19_999.4) == "Zerodha cash 19,999 before tonight's orders, 0 of it yours beyond the book's"
+    assert tail(18_000.0) == "Zerodha cash 18,000 before tonight's orders, short of the book's by 2,000"
     assert funds_line([], 300_000.0, 300_000.0, None, None) == (
         "tonight's orders buy 0 / sell 0 · funds utilised 0 · available 300,000")
     fills = pd.DataFrame({"status": ["FILLED", "FILLED", "CANCELLED"], "quantity": [10, 4, 9],
