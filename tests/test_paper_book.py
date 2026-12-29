@@ -523,7 +523,10 @@ class TestFailedWrites:
         monkeypatch.setattr(dbs.DatabaseService, "session_scope", no_database)
         mailer = logging.getLogger("services.notifications.manager")
         monkeypatch.setattr(mailer, "filters", [f for f in mailer.filters if not isinstance(f, AddressMaskFilter)])
-        caplog.set_level(logging.INFO)
+        sources = (dbs.logger, mailer)    # handlers here see each line before any root handler an earlier test left
+        for source in sources:
+            caplog.set_level(logging.INFO, logger=source.name)
+            monkeypatch.setattr(source, "disabled", False)
 
         class Keep(logging.Handler):
             def __init__(self):
@@ -538,14 +541,16 @@ class TestFailedWrites:
             handler = Keep()
             if handlers_filtered:                             # the live session and the paper run install it
                 handler.addFilter(PublicLogFilter())
-            logging.getLogger().addHandler(handler)
+            for source in sources:
+                source.addHandler(handler)
             try:
                 object.__new__(dbs.DatabaseService).save_single_order("ANANDRATHI", "NSE", "BUY", 9, "LIMIT", "CNC",
                                                                       price=2507.6, order_id="1")
                 mailer.info("Email sent: %s → %s", "Kite login", "owner@example.com")
-                logging.getLogger("database.service").warning("bounced: %s", "owner@example.com")
+                dbs.logger.warning("bounced: %s", "owner@example.com")
             finally:
-                logging.getLogger().removeHandler(handler)
+                for source in sources:
+                    source.removeHandler(handler)
             return handler.lines
 
         assert logged(on_actions=False, handlers_filtered=False) == [

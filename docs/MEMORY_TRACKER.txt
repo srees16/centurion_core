@@ -2107,7 +2107,9 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              test_on_actions_no_order_detail_or_address_reaches_the_log (test_paper_book.py); drills: three, each
              breaks it; fast suite on the core install 1,322 passed, 106 skipped, none failed; ruff no worse.
              Not covered: the logs already written (B, your call), and print() output.  The address is in the
-             repository's commit authors anyway (PUB2/PUB3).
+             repository's commit authors anyway (PUB2/PUB3).  CI failed the test on #380: on Actions an earlier test
+             leaves the filter on pytest's own handlers, which saw the lines first; the test now listens at the two
+             source loggers (the full fast suite with GITHUB_ACTIONS=true: 1,322 passed, 106 skipped).
 29 Dec  DH1 Taleb, "Dynamic Hedging" (1997; research_inbox scan, 516 pages OCR'd and read in full; no published
              code, only a printed Mathematica snippet, p. 477).  Desk study with three behaviour-neutral additions,
              no trial, recorded hashes unchanged (deployed 679cbd0c).  Fits the stock book: a stop is a barrier
