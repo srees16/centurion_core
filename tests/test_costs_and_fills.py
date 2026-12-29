@@ -475,3 +475,57 @@ def test_a_stop_cannot_fill_on_a_locked_bar_and_goes_out_next_session(panel):
     assert sells(False)["date"].iloc[0] == day, "legacy fills on the locked day"
     held = sells(True)
     assert held["date"].iloc[0] > day and held["reason"].iloc[0] == "stop"
+
+
+# ── stop slippage (tracker DH1: Taleb, Dynamic Hedging ch. 4 and 19 - a resting stop sells into a falling bid) ──
+
+@pytest.mark.parametrize("open_, low, stop, bps, floor, expected", [
+    (105.0, 98.0, 100.0, 0.0, None, 100.0),        # off: at the stop, as every recorded run
+    (105.0, 98.0, 100.0, 50.0, None, 99.5),        # touched during the day: 50 bps below the stop
+    (105.0, 99.8, 100.0, 50.0, None, 99.8),        # never below the day's low
+    (105.0, 98.0, 100.0, 50.0, 99.7, 99.7),        # never below live's GTT limit
+    (97.0, 96.0, 100.0, 50.0, None, 97.0),         # a gap through the stop fills at the open either way
+    (105.0, 100.5, 100.0, 50.0, None, None),       # not touched
+])
+def test_a_stop_touched_during_the_day_slips_within_the_days_range(open_, low, stop, bps, floor, expected):
+    from nse_engine.portfolio import stop_fill_price
+
+    got = stop_fill_price(open_, low, stop, bps, floor)
+    assert got == (pytest.approx(expected) if expected is not None else None)
+
+
+@pytest.mark.parametrize("bps", [-1.0, float("nan"), 1e4])
+def test_an_impossible_stop_slippage_is_refused(bps):
+    from nse_engine.portfolio import stop_fill_price
+
+    with pytest.raises(ValueError, match="stop slippage"):
+        stop_fill_price(105.0, 98.0, 100.0, bps)
+
+
+def test_stop_slippage_moves_only_intraday_stop_fills_and_is_off_by_default(panel):
+    """0 bps reproduces the legacy run trade for trade; 40 bps lowers each intraday stop's price, within its bar."""
+    from nse_engine.engine import run_backtest
+
+    cfg = _lock_config(panel, False)
+    base = run_backtest(panel, cfg, record=False)
+    same = run_backtest(panel, cfg.replace(**{"costs.stop_slippage_bps": 0.0}), record=False)
+    pd.testing.assert_frame_equal(base.trades, same.trades)
+    slip = run_backtest(panel, cfg.replace(**{"costs.stop_slippage_bps": 40.0}), record=False)
+    stops = base.trades[(base.trades["reason"] == "stop")]
+    assert len(stops) > 5
+    moved = 0
+    for _, t in stops.iterrows():
+        row, sym = panel.dates.get_loc(t["date"]), t["symbol"]
+        o, lo = float(panel.open[sym].iloc[row]), float(panel.low[sym].iloc[row])
+        s = slip.trades[(slip.trades["symbol"] == sym) & (slip.trades["date"] == t["date"])
+                        & (slip.trades["reason"] == "stop")]
+        if s.empty:                     # the paths part once an earlier exit's cash differs
+            continue
+        p0, p1 = float(t["price"]), float(s["price"].iloc[0])
+        if o <= p0:                     # a gap: at the open in both
+            assert p1 == pytest.approx(o)
+        else:
+            assert lo - 1e-9 <= p1 <= p0 * (1 - 40e-4) + 1e-9 or p1 == pytest.approx(lo)
+            moved += 1
+    assert moved > 0
+    assert slip.metrics["total_return"] < base.metrics["total_return"]

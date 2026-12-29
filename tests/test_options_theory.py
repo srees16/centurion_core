@@ -563,3 +563,63 @@ def test_valid_edges_are_still_priced():
     assert t.black_scholes(PUT, 100, 120, 30, -0.005, 0.0).price > 0                   # a negative rate, no volatility
     assert t.implied_volatility(CALL, 0.0, 100, 100, 30, 0.065) is None                 # no price: no IV, as before
     assert t.implied_volatility(CALL, 5.0, 100, 100, 0, 0.065) is None                  # no time: no IV, as before
+
+
+# ---- Taleb, Dynamic Hedging (1997), tracker DH1: the book's tables as known answers
+
+_DH_VOLS = (10, 15, 20, 30, 40, 50, 60, 80, 100, 120, 140, 160, 180)
+_DH_TABLE_7_4 = {                     # 180 days, spot = forward = 100, no carry; deltas printed to 2 places
+    (PUT, 90): (-.06, -.15, -.21, -.27, -.30, -.32, -.32, -.32, -.31, -.29, -.27, -.26, -.24),
+    (CALL, 110): (.09, .20, .27, .36, .42, .46, .49, .54, .59, .62, .65, .68, .71),
+    (CALL, 90): (.94, .85, .79, .73, .70, .68, .68, .68, .69, .71, .73, .74, .76),
+}
+
+
+@pytest.mark.parametrize("option_type, strike", list(_DH_TABLE_7_4))
+def test_dh_table_7_4_deltas_across_volatility(option_type, strike):
+    """Table 7.4 (p. 129): the delta of an out-of-the-money option first rises with volatility, then falls back;
+    every printed value within its rounding (365-day year)."""
+    for vol, printed in zip(_DH_VOLS, _DH_TABLE_7_4[(option_type, strike)]):
+        assert t.black_scholes(option_type, 100, strike, 180, 0.0, vol / 100).delta == approx(printed, abs=0.005)
+
+
+def test_dh_table_7_1_and_chapter_18_bets():
+    """Table 7.1 (p. 119, one month, 15.7%): deltas .824 and .198.  Ch. 18: a 105 bet over 100 days at 15.7% is
+    worth 26% European (p. 296).  For the American one the book prints 51% (p. 296) and 54.7% (p. 298): our
+    daily-watched touch is 50.1%, the continuous one 53.9%; "roughly twice" the European (note 1, p. 487)."""
+    assert t.black_scholes(CALL, 100, 96, 30, 0.0, 0.157).delta == approx(0.824, abs=5e-4)
+    assert t.black_scholes(CALL, 100, 104, 30, 0.0, 0.157).delta == approx(0.198, abs=5e-4)
+    european = t.probability_itm(CALL, 100, 105, 100, 0.0, 0.157)["n_d2"]
+    assert european == approx(0.26, abs=0.005)
+    daily = t.probability_touch(100, 105, 100, 0.0, 0.157, monitor_every_days=1.0)
+    continuous = t.probability_touch(100, 105, 100, 0.0, 0.157)
+    assert daily == approx(0.51, abs=0.01) and continuous == approx(0.547, abs=0.01)
+    assert 1.8 < continuous / european < 2.1
+
+
+def test_dh_vega_is_sigma_t_s_squared_gamma():
+    """Ch. 9 (p. 150): vega = sigma t S^2 gamma for any option under Black-Scholes, carry or not (our vega is per
+    volatility point, so x 100)."""
+    rng = np.random.default_rng(9)
+    for _ in range(200):
+        s, k, days = rng.uniform(50, 150), rng.uniform(50, 150), int(rng.integers(5, 700))
+        r, q, sigma = rng.uniform(0, 0.1), rng.uniform(0, 0.05), rng.uniform(0.05, 1.0)
+        g = t.black_scholes(CALL, s, k, days, r, sigma, q)
+        assert g.vega * 100 == approx(sigma * days / 365 * s * s * g.gamma, rel=1e-9, abs=1e-12)
+
+
+def test_dh_forward_volatility_reproduces_table_9_3_and_refuses_a_calendar_arbitrage():
+    """Ch. 9: 17% (90 days) and 15.5% (180 days) leave 13.84% between them (p. 155); Table 9.3 (p. 156); ch. 19's
+    6-to-9-month forward of 12% (p. 344).  A nearer expiry with more total variance is no forward at all."""
+    assert t.forward_volatility(0.17, 90, 0.155, 180) == approx(0.1384, abs=5e-5)
+    spot = ((30, .16), (60, .153), (90, .147), (180, .136), (360, .1285), (720, .122))
+    printed = (.1457, .1342, .1240, .1205, .1151)
+    for (d1, v1), (d2, v2), fwd in zip(spot, spot[1:], printed):
+        assert t.forward_volatility(v1, d1, v2, d2) == approx(fwd, abs=5e-5)
+    assert t.forward_volatility(0.1095, 6, 0.113, 9) == approx(0.12, abs=5e-4)
+    assert t.forward_variance(0.40, 10, 0.20, 35) < 0
+    with pytest.raises(ValueError, match="calendar arbitrage"):
+        t.forward_volatility(0.40, 10, 0.20, 35)
+    for bad in ((0.2, 30, 0.2, 30), (0.2, 40, 0.2, 30), (-0.1, 10, 0.2, 30), (0.2, float("nan"), 0.2, 30)):
+        with pytest.raises(ValueError):
+            t.forward_variance(*bad)
