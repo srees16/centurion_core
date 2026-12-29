@@ -438,7 +438,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      DONE 29 Dec 16:40 (Claude, read-only): 28 Dec session clean (18 buys sent, 1 skipped, 0 alerts, 1 email);
      all 18 filled at the 29 Dec 09:00 open, 6 bps over the decision close, every one under its limit; no stop
      touched; stop GTTs go on at tonight's session.  Found: two kinds of log line escape the counts-only rule
-     on Actions (LOG1, built 29 Dec, uncommitted: merge before 18:30 IST to cover tonight's session).
+     on Actions (LOG1: on main #380-#381, deployed 29 Dec 20:08 IST, after that night's 19:00 run).
+     29 Dec session (read 20:45): 18 fills booked, 18 stop GTTs placed (0 errors), 0 orders, 2 alerts (in the
+     email); ledger 18 positions.  Found: gtt_stops._notify emails every GTT placed, modified or deleted (18
+     emails that night, apart from the live email): folded into the live email (LEM2, 29 Dec, uncommitted).
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
      DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
@@ -2096,6 +2099,22 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+29 Dec  LEM2 The night's stop GTTs in the one live email (your ask 29 Dec, after 18 separate emails for the 18
+             stops placed that night; uncommitted).  Found: gtt_stops._notify emails every GTT placed, modified or
+             deleted, and the live email listed none (its order table had orders only); LEM1 had stopped only the
+             orders' emails.  Built: notify (default on) on place_or_update_stop_gtt, delete_stop_gtt and
+             reconcile_stop_gtts: off, each GTT is still persisted, with no email of its own; the executor's live
+             reconcile passes off (both branches); live_session.gtt_rows adds one row per GTT placed, modified or
+             deleted (side SELL, quantity, limit, trigger as the stop, status "GTT PLACED" etc.) to the email's
+             order table; the funds line is unchanged (GTTs are not tonight's orders).  The reconcile report's
+             entries now carry the limit, deletions their quantity, trigger and limit.  The app's manual GTTs keep
+             their emails.  Also LOG1's gap: gtt_stops' lines naming a stock (placed, modified, deleted, failed)
+             printed in full on Actions (18 that night): now counts only or dropped there.  Test
+             test_the_nights_stop_gtts_send_no_email_each_and_are_rows_of_the_live_email (test_live_executor.py,
+             the live book's scoped branch, real renderer); drills: three, each breaks it; two reconcile asserts in
+             test_stops_and_postbacks.py take the new keys; fast suite with GITHUB_ACTIONS=true 1,323 passed, 106
+             skipped, none failed; ruff no worse except two List hints matching the file.  Not covered: a
+             duplicate GTT deleted while deduping is persisted but not listed in the email.
 29 Dec  LOG1 Counts only on Actions, for orders and email addresses too (your "implement the recommended fix A";
              uncommitted).  Found reading the first live session's run (28 Dec): its public log named each of the
              18 orders with its quantity (database/service.py's order record, never tagged book_detail) and the
