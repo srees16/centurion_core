@@ -1600,6 +1600,11 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              Dec (OGR1): its Phase 0 names who is on the other side, why they trade and why it should last, for
              each feature; a feature with no reason stays out (a fitted ranker on patterns is the 500-backtest
              trap: the core family's luck bar is 0.55 Sharpe on 2008-25).  After SPN1, so the check enforces it.
+             Your yes 28 Dec (KAL1): a candidate feature, the Kalman uncertainty P as a confidence, on each stock's
+             hidden drift (daily returns = drift + noise), never its price (KAL1: closes have no noise, gain 1).
+             With Q / R fixed, P settles at a constant times the stock's variance, so drift / sqrt(P) is
+             vol-scaled momentum like the trend score; P adds only where R moves through time or history is
+             short (new listings).  Filter only, never a smoother (L-CAUSAL-WHOLE); its reason per OGR1's lines.
                                                               Prompt: do PRB1
 [ ] P2  RDB1 After PF1 (Sat 19 Dec), your decision 24 Nov (U42): clearing rule D's step-down needs a clean paper record
              judged by G4, or a recorded data or plumbing fault, not a reason alone (live_session
@@ -2078,6 +2083,31 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+28 Dec  KAL1 Kalman filter video (one-dimensional: hidden value plus noise, gain P / (P + R); your transcript; desk,
+             no trial, no repo code, scratch code and its 35 checks deleted).  Once its gain settles it is an EWMA with
+             alpha = gain (checked to 1e-6), and only Q / R moves the guess, so EWMAC already holds it.  Fitted to
+             NSE closes 2008-25 by its own model (rho1 = -R / (Q + 2R) <= 0): top 300 median rho1 +0.032, 80% above
+             zero (consistent with RNG0's losing reversal), NIFTY 50 -0.004; settled gain 1 for the median stock,
+             0% of the top 300 under 0.9, the filtered "fair price" 0 bps from the close (90th pct 2.9, a day's
+             move 119).  Daily closes carry no noise for it to remove; EWMAC's spans 8-256 read as noise 16 to
+             16,384 x the drift, a deliberate trend measure, not a noise filter.  Its finance use, a time-varying
+             hedge ratio, needs a short leg (U28, COINT1).  Notes kept: the gain uses the predicted P (P + Q), the
+             usual bug; any later Kalman use filters only, never a smoother (RTS reads the future, BKA1).
+28 Dec  BKA1 Backtest-killer audit (your ask: look-ahead, survivorship, overfitting, snooping, costs, regime change).
+             Found and closed: the look-ahead tests covered signals, universe, fills and sectors one part at a
+             time; nothing ran the whole engine, and the regime gate had no causality test.  Two tests added to
+             tests/test_signals_causal.py: the engine end to end (deployed rules, and every state path forced:
+             neutral scale, crash re-entry, drawdown half / halt) on the panel and the panel cut at two days,
+             weights, trades and equity identical up to the cut; and the regime gate at a cut every 10 sessions.
+             Drills on nse_engine/regime.py (restored): reading the index 5 days ahead is caught by both; 1 day
+             ahead only by the multi-cut regime test (the 0/1 trend vote rarely flips at one cut, and confirm_days
+             plus next-open fills hide it end to end).  Fast suite 1,298 / 107 skipped; tools.guards 10 / 10.
+             Rest on record: survivorship (test_survivorship, delisted names in the store, Phase 0 field),
+             overfitting (WF, PBO 23.9% deployed, sealed 2026, D2 haircut 1.16 -> 0.43, 60 paper sessions),
+             snooping (99 trials, DSR at the full count, stamped pre-registration), costs (model 4, D2, LX1),
+             regime (gate, drawdown rule, rule D, CUSUM, RET1).  Open gaps: 4 published 2026 rates wait for RF1
+             (U47); OPS1A's 14 partial factors; LX1 Part B; RET1 wiring; era 2008-12 WF -0.55; deployed DSR 0.38
+             live-like vs 0.95; candidate PBO 49.4%.
 28 Dec  OGR1 "One good reason, not 500 backtests" video (your transcript; desk, no trial, no repo code, scratch script
              deleted).  Already in Centurion: protocol rule 1 (a hypothesis, "a pattern alone is not a hypothesis"),
              pre-registration, at most 3 configurations a study, every trial counted, DSR at the full count, PBO, the
@@ -2119,7 +2149,11 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              in the existing deployment field.  Checks: 2 tests (test_live_executor, test_live_session), each failed
              when its change was undone; fast suite on the core install 1,293 passed, 107 skipped; lint no worse
              except 4 List/Optional style hints, matching the file.  Not checked: how the renderer lays the longer
-             line out, until the next live email (needs main before 19:00).
+             line out, until the next live email (needs main before 19:00).  Follow-up 28 Dec: the test email sent
+             from the Mac never left (its .env has the CENTURION_EMAIL_* keys empty; the mailer skips at debug level
+             and returns False, which _email dropped), so it was wrongly reported sent.  Your yes: _email now warns
+             "Live daily email not sent" on a False; test_a_live_email_that_went_nowhere_is_logged (real renderer,
+             send stubbed) failed with the check removed; fast suite 1,300 passed, 107 skipped; ruff no worse.
 26 Dec  PUB1 The public Space stops carrying the tracker (U53, your yes 26 Dec; on main #371-#372).  Found: every
              deploy copied the whole repository to the public Space; its docs/MEMORY_TRACKER.txt downloaded without a
              sign-in, its 50+ earlier commits are public, and its built images are listed at registry.hf.space.

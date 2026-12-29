@@ -821,3 +821,31 @@ def test_the_live_email_shows_tonights_orders_and_the_funds_they_use():
         raise ConnectionError("Neon down")
 
     assert _traded_since_start(SimpleNamespace(read_fills=down)) is None
+
+
+@pytest.mark.lesson("L-EMAIL-SILENT", pattern="F4", date="2026-12-28", source="LEM1",
+                    summary="A test email was reported sent when the mailer had skipped: empty settings return False "
+                            "with no error, and the live email dropped it")
+@pytest.mark.parametrize("sent", [True, False])
+def test_a_live_email_that_went_nowhere_is_logged(monkeypatch, caplog, sent):
+    """With its settings empty, or the send refused, the mailer skips quietly and returns False; the live email
+    used to drop that, so a night with no email looked clean (owner's ask 28 Dec 2026, after a Mac test email that
+    never left).  The real renderer runs; only the send is stubbed."""
+    import logging
+
+    from kite_connect.trading.live_session import _email
+    from nse_engine.deployment import load_deployment
+    from services.notifications.manager import NotificationManager
+
+    subjects = []
+    monkeypatch.setattr(NotificationManager, "_send_html_email",
+                        staticmethod(lambda subject, html: subjects.append(subject) or sent))
+    report = {"mode": "live", "session": DAY, "results": [{"symbol": "INFY", "side": "BUY", "quantity": 3,
+                                                           "limit_price": 1500.0, "status": "PLACED"}],
+              "fills": [], "external": [], "plan": None, "notes": [], "alerts": [], "funds": "funds utilised 4,500"}
+    snap = {"equity": 300_000.0, "cash": 300_000.0, "cumulative_pnl": 0.0, "cumulative_pnl_pct": 0.0,
+            "max_drawdown_pct": 0.0, "open_positions": 0}
+    with caplog.at_level(logging.WARNING, logger="kite_connect.trading.live_session"):
+        _email(report, load_deployment("config/nse_engine_deployed.json"), snap, 300_000.0, "live")
+    assert len(subjects) == 1
+    assert ["Live daily email not sent" in r.getMessage() for r in caplog.records] == ([] if sent else [True])

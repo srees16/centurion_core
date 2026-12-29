@@ -1829,7 +1829,7 @@ def _email(report: dict, dep, snap: dict, capital: float, schema: str, label: st
         plan = report.get("plan")
         orders = [r for r in report["results"] if r.get("type") not in ("gtt_reconcile", "preflight")]
         stops = {s.symbol: s.trigger for s in plan.stop_instructions} if plan is not None else {}
-        NotificationManager().email_engine_daily_report({
+        sent = NotificationManager().email_engine_daily_report({
             "mode": report["mode"], "session": report["session"],
             "deployment": f"{dep.status} {dep.engine.config_hash()[:8]} · live book, schema {schema}, "
                           f"capital {capital:,.0f}" + (f" · {report['funds']}" if report.get("funds") else ""),
@@ -1858,6 +1858,9 @@ def _email(report: dict, dep, snap: dict, capital: float, schema: str, label: st
         })
     except Exception as exc:                             # noqa: BLE001 - reporting only
         logger.warning("Live daily email failed: %s", exc)
+        return
+    if not sent:      # the mailer returns False quietly when its settings are empty or the send fails (28 Dec 2026)
+        logger.warning("Live daily email not sent: email unavailable (check the CENTURION_EMAIL_* secrets)")
 
 
 def _login_accepted(kite) -> bool:
