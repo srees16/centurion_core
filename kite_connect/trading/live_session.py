@@ -1967,7 +1967,10 @@ def main(argv=None) -> int:
             ap.error("--clear-mc-step-down needs a reason")
         cbook = live_book(acct.schema if acct else None)
         was = cbook.read_state().get(MC_STEP_DOWN_KEY)
-        cbook.sync_state({MC_STEP_DOWN_KEY: ""})
+        if not cbook.sync_state({MC_STEP_DOWN_KEY: ""}):     # a refused write only logs a warning (as RC1's reconcile)
+            print("STEP-DOWN NOT CLEARED: the write was refused, so rule D still blocks new buys. "
+                  "Run it again with CENTURION_DATABASE_URL set to the owner's (write) URL.", file=sys.stderr)
+            return 1
         print(json.dumps({"cleared": bool(was), "reason": args.clear_mc_step_down.strip()[:200]}))
         return 0
     if args.reconcile:

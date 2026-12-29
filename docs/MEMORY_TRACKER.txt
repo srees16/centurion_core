@@ -450,6 +450,7 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      printed its usual answer (RC1): run it again, then say "rerun done".  DONE 29 Dec 22:32 IST (your
      rerun, owner role): the ledger holds the mark, nothing booked, the book unchanged (18 positions, 18
      stops); with Kite's figure tonight the 30 Dec session counts your shares as yours: no alert expected.
+     Left: RC1 and STEP-DOWN (section 8, 29 Dec) to main, PRs as before; no deadline.
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
      DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
@@ -2108,15 +2109,19 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
 29 Dec  RC1  The owner reconcile fails loudly when its write is refused (your "yes, make the reconcile fail
-             loudly"; uncommitted).  Found checking your reconcile of a shared stock: the ledger was untouched
+             loudly"; not on main).  Found checking your reconcile of a shared stock: the ledger was untouched
              (last written by the 19:09 session, no personal_check), yet the command had printed its usual answer:
              database/paper_cloud.py's sync_fills and sync_state only log a warning and return False, and
              live_session.main's --reconcile ignored both.  Built: a refused fill write stops before the ledger;
              a refused ledger write says so; either prints "RECONCILE NOT SAVED: ..." to stderr, nothing on
              stdout, exit 1.  Test test_a_manual_reconcile_that_could_not_save_fails_and_says_so
              (test_live_session.py); drills: two, each breaks it; fast suite with GITHUB_ACTIONS=true 1,324
-             passed, 106 skipped, none failed; ruff no worse.  Not changed: --clear-mc-step-down ignores its
-             write the same way (your call).
+             passed, 106 skipped, none failed; ruff no worse.  Committed 92a81bb on feature/upgrades, no PR yet.
+             Then STEP-DOWN (your "yes, make the step-down clear fail loudly"; uncommitted): --clear-mc-step-down
+             ignored its write the same way, so a refused clear printed "cleared" while rule D kept blocking buys;
+             now "STEP-DOWN NOT CLEARED: ..." to stderr, nothing on stdout, exit 1.  Test
+             test_a_step_down_clear_that_could_not_save_fails_and_says_so; drill breaks it; fast suite with
+             GITHUB_ACTIONS=true 1,325 passed, 106 skipped, none failed; ruff no worse (167 before and after).
 29 Dec  LEM2 The night's stop GTTs in the one live email (your ask 29 Dec, after 18 separate emails for the 18 stops
              placed that night; on main #382-#383).  Found: gtt_stops._notify emails every GTT placed, modified or
              deleted, and the live email listed none (its order table had orders only); LEM1 had stopped only the

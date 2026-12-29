@@ -543,6 +543,19 @@ def test_clearing_the_step_down_needs_a_reason(night, capsys):
     assert night.book.state[MC_STEP_DOWN_KEY] == "" and '"cleared": true' in capsys.readouterr().out
 
 
+def test_a_step_down_clear_that_could_not_save_fails_and_says_so(night, capsys, monkeypatch):
+    """Same silent write as the reconcile's (RC1, 29 Dec 2026): a refused clear printed "cleared", and rule D kept
+    blocking buys.  It now fails, with no answer on stdout."""
+    from nse_engine.capital_ladder import MC_STEP_DOWN_KEY
+
+    night.book.state[MC_STEP_DOWN_KEY] = "2026-11-12"
+    monkeypatch.setattr(night.book, "sync_state", lambda values: False)
+    assert night.ls.main(["--clear-mc-step-down", "reviewed with the owner"]) == 1
+    out, err = capsys.readouterr()
+    assert out == "" and "STEP-DOWN NOT CLEARED" in err
+    assert night.book.state[MC_STEP_DOWN_KEY] == "2026-11-12"
+
+
 # ── the ladder, rule D and the session's record ─────────────────
 
 @pytest.fixture
