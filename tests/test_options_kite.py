@@ -1054,3 +1054,21 @@ def test_the_record_status_counts_sessions_and_stops_at_its_cap(monkeypatch):
     assert not out["cap_reached"]
     monkeypatch.setattr(cr, "CAP_BYTES", 120)
     assert cr.status(state=state)["cap_reached"] and "stop the recorder" in cr.status(state=state)["action"]
+
+
+def test_iv30_calendar_check_is_off_by_default_and_refuses_an_arbitraged_pair():
+    """DH1 (Taleb, Dynamic Hedging ch. 9): a near expiry carrying more total variance than the far one is a stale
+    or wrong quote.  Off, the IV is interpolated as every recorded history was; on, the session has no IV."""
+    from kite_connect.options.iv_history import calendar_arbitrage, constant_maturity
+    from kite_connect.options.options_config import OptionsConfig
+
+    assert OptionsConfig().data.iv_calendar_check is False
+    clean, bad = [(20, 0.25), (48, 0.22)], [(20, 0.40), (48, 0.20)]
+    for pts in (clean, bad):
+        assert constant_maturity(pts, 30) == constant_maturity(pts, 30, calendar_check=False)
+    assert calendar_arbitrage(clean, 30) is None
+    assert constant_maturity(clean, 30, calendar_check=True) == constant_maturity(clean, 30)
+    assert "calendar arbitrage" in calendar_arbitrage(bad, 30)
+    assert constant_maturity(bad, 30) is not None
+    assert constant_maturity(bad, 30, calendar_check=True) is None
+    assert constant_maturity([(48, 0.22)], 30, calendar_check=True) == 0.22          # one side only: as before

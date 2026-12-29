@@ -36,7 +36,8 @@ import numpy as np
 import pandas as pd
 
 from kite_connect.options.instruments import Contract, InstrumentResolver, spot_key
-from kite_connect.options.iv_history import constant_maturity, iv30_expiries, rank_and_percentile, skew_warning
+from kite_connect.options.iv_history import (calendar_arbitrage, constant_maturity, iv30_expiries,
+                                              rank_and_percentile, skew_warning)
 from kite_connect.options.live_chain import IST, build_chain, chain_summary, days_to_expiry
 from kite_connect.options.odds_calibration import measured_note
 from kite_connect.options.options_config import OptionsConfig
@@ -249,9 +250,10 @@ def read_markets(broker, resolver: InstrumentResolver, symbols: Sequence[str], h
         warning = skew_warning(s, points, cfg)
         if warning:
             log.append(warning)
-        iv30 = constant_maturity(points, cfg.data.iv_tenor_days)
+        iv30 = constant_maturity(points, cfg.data.iv_tenor_days, cfg.data.iv_calendar_check)
         if iv30 is None:
-            log.append(f"{s}: no live 30-day IV")
+            why = calendar_arbitrage(points, cfg.data.iv_tenor_days) if cfg.data.iv_calendar_check else None
+            log.append(f"{s}: {why or 'no live 30-day IV'}")
             continue
         rank, why = iv_rank_of(history, s, iv30, today, cfg)
         if why:

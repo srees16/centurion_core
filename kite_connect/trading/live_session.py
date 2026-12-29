@@ -1791,8 +1791,11 @@ def funds_line(orders: List[dict], equity: float, cash: float, broker_cash: Opti
 
     Tonight's orders Kite accepted (a dry run: would accept), at their limits; the value filled since go-live;
     what the book uses and has left once tonight's orders fill (utilised + available = equity); and Zerodha's
-    cash as read before the orders (the book is a ledger, not the whole account).  ``traded`` or ``broker_cash``
-    None leaves its part out."""
+    cash (the book is a ledger, not the whole account) split into the book's cash and yours beyond it, free for
+    your own trades, which you fund on top of the book's (U56, 29 Dec 2026), or the book's shortfall.  Kite's
+    live balance and the book's cash both count today's fills, and an AMO blocks no funds until it fills, so
+    your buys up to "yours" leave the book's orders their cash.  ``traded`` or ``broker_cash`` None leaves its
+    part out."""
     sent = [r for r in orders if r.get("success")]
 
     def value(side: str) -> float:
@@ -1806,7 +1809,9 @@ def funds_line(orders: List[dict], equity: float, cash: float, broker_cash: Opti
         parts.append(f"traded since go-live {traded:,.0f}")
     parts += [f"funds utilised {equity - available:,.0f}", f"available {available:,.0f}"]
     if broker_cash is not None:
-        parts.append(f"Zerodha cash {broker_cash:,.0f} before tonight's orders")
+        yours = broker_cash - cash
+        split = (f"yours {max(yours, 0.0):,.0f}" if yours >= -1.0 else f"shortfall {-yours:,.0f}")   # alert's Rs 1
+        parts.append(f"Zerodha cash {broker_cash:,.0f} (book {cash:,.0f}, {split})")
     return " · ".join(parts)
 
 

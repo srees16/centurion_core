@@ -191,6 +191,14 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  3. DECISIONS TAKEN (27 Sep)
 --------------------------------------------------------------------------------
+  U56  (29 Dec) Your own trades in the book's Kite account (your ask: trade your holdings beside Centurion without
+       disturbing its picks; your answers to Claude's four questions).  (1) You sell existing holdings and make a
+       few new buys, funded with money added on top of the book's Rs 3 lakh; the live email's funds line shows the
+       part of Zerodha's cash beyond the book's, free for your trades (OWN1).  (2) GTTs of your own: rare, and
+       never on a stock the book holds (the engine keeps one stop per stock and takes over or deletes another).
+       Your word: no buys of stocks Centurion holds or orders; more than needed (HOLD1A counts a buy placed
+       outside the engine as yours).  (3) The email's note on stocks you both hold (book N, yours M) stays as is.
+       (4) A separate Zerodha account only if needed: not needed for this (it would only separate tax lots).
   U55  (28 Dec) The futures book, levered and hedged (your ask 27 Dec: refine it for use soon at 1.75x, by Zerodha
        leverage or fresh capital, hedged against its deeper drawdowns; your answers to Claude's four questions).
        (1) Sharpe first, at a good CAGR: leverage only where it raises Sharpe (GTR9 stands; on record 1.75x lowers
@@ -472,13 +480,14 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      proceeds; rejected at placement or at the open = D stops (S1, S2 and J4 no longer depend on it, RGMF).  Do it
      before D3's Rs 3 lakh lands.
  >>> HOLD1 (30 Nov): your own holdings share the canary's Kite account (found reading SCT1's balance: about 170
-     stocks and ETFs besides HDFCBANK and INFY, many in the engine's universe, e.g. SBIN, AXISBANK, BEL, HAL,
-     BHEL).  live_session's rule: holding an engine stock personally as well is not supported (the broker cannot
+     stocks and ETFs besides HDFCBANK and INFY, many in the engine's universe).  live_session's rule: holding an
+     engine stock personally as well is not supported (the broker cannot
      tell whose shares are whose: sales and first-in-first-out tax lots mix).  Your call 30 Nov: no separate
      account; the Rs 3 lakh (D3) goes in as go-live nears.  DONE 30 Nov (HOLD1A, section 8, your ask): the live
-     book keeps your shares apart and sells only its own.  Your house rules: no stop GTTs of your own on the
-     book's stocks (one stop per stock; you have none); leave the Rs 3 lakh unspent; your own AMO buys share the
-     09:15 cash with the engine's; tax lots still mix (oldest-first per demat account).
+     book keeps your shares apart and sells only its own.  Your house rules (U56, 29 Dec): trade your own
+     holdings freely; fund your buys on top of the book's cash (the email's funds line shows yours beyond the
+     book's); a stock the book also holds (the email's note "also held by you"): sell at most yours, and no stop
+     GTT of your own on it; tax lots still mix (oldest-first per demat account).
  >>> D3 (27 Nov): FUNDED 24 Dec (Kite read 11:05: cash about Rs 3.01 lakh, all of it the book's; a buy of your
      own from this account takes the book's cash).  The canary's first live session is
      Mon 28 Dec 19:00 (U45; RA1 ACCEPT 15 Dec), on your go-ahead.  Between the 24 Dec dry run and 28 Dec 19:00, set
@@ -2083,6 +2092,47 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+29 Dec  DH1 Taleb, "Dynamic Hedging" (1997; research_inbox scan, 516 pages OCR'd and read in full; no published
+             code, only a printed Mathematica snippet, p. 477).  Desk study with three behaviour-neutral additions,
+             no trial, recorded hashes unchanged (deployed 679cbd0c).  Fits the stock book: a stop is a barrier
+             (ch. 4, 19-20: slippage at the trigger, gaps, liquidity holes), range-based volatility (ch. 6), Sharpe
+             misleads with skew and stops (p. 66, 217).  The rest (exotic Greeks, vega buckets, numeraire, barrier
+             pricing, VaR) has no product or use here.
+             Built: costs.stop_slippage_bps (hash-neutral 0: an intraday stop fills that far below its level, never
+             below the day's low nor live's GTT limit); theory.forward_variance / forward_volatility; the options
+             data.iv_calendar_check (off; on, an IV30 pair with negative forward variance gives no IV, and the
+             history has its own cache).  Tests: stop fills (6 known answers, refusals, 0 bps = legacy trade for
+             trade), the hash flag, Tables 7.1 / 7.4 deltas (39 cells within 0.005), ch. 18 bets, vega = sigma t
+             S^2 gamma, Table 9.3 forward vols (exact), the IV30 check; 4 drills each caught; fast suite 1,321 /
+             106 skipped; ruff no worse.
+             Measured, deployed book 2013-25 (record=False): 216 stop exits (17 a year, 41 gaps at the open, 6.6%
+             of sell value); stop slippage 0 / 25 / 50 / 100 bps: Sharpe 1.163 / 1.154 / 1.143 / 1.126, CAGR 23.1 /
+             23.0 / 22.8 / 22.6% (live fill rule 1.168 / 1.165 / 1.156): the 6-ATR stop is rarely hit.  IV caches:
+             2.6% of two-sided sessions (458 / 17,897) imply negative forward variance (NIFTY 4.3%, BANKNIFTY 6.3%,
+             stocks under 1%).  NSE top 300: high-low range 1.67x close-to-close vol (random walk 1.665) and 1.75x
+             open-to-close (a 390-step walk 1.61): wide intraday ranges, the book's whipsaw; ATR stops already use
+             the range.  Weekend / holiday overnight variance 1.6x one night's (SD 1.27x), not the book's 3x.
+             Sessions a year 247.7: sqrt(252) overstates Sharpe and vol by 0.9%.  Book daily skew -0.86, excess
+             kurtosis 4.9; DSR and PSR take both (validation/dsr.py).
+             Book errors: Table 6.2 is x sqrt(252) though the text says 248; Module E's tables use sqrt(248), its
+             formula 252; Fig. B.4's 46.47% is Module C's (its inputs give 45.95%); one American bet is 51% (p. 296)
+             and 54.7% (p. 298) (ours 50.1% watched daily, 53.9% continuous); the gap report's weekend is 4x in the
+             table, 3x in the text.  Replicated: p. 64 odds (35.5%, 4.65%), ch. 15 regime kurtosis 4.5, Module E
+             VaR tables (within 0.02%), p. 344 forward 12%.  Not built: stop health and expected exit time (a GTT
+             acts by itself), covariance checks (no live path inverts one), 248-day annualising (moves every
+             recorded number: your call).
+29 Dec  OWN1 Your own trades beside the live book (U56).  Found already in place (HOLD1A, 30 Nov): any trade without
+             the engine's NE tag is yours (a buy; a sale up to your count, past it the book's), the stop GTT check
+             touches only the book's stocks, MIS trades are ignored, and the email notes each stock you both hold
+             (book N, yours M).  Live ledger, 29 Dec (read-only, counts only): 109 of your stocks recorded; 2 of
+             the 28 Dec buys are yours too.  Left by the shared account: cash (your buys below the book's cash
+             shrink its plan, with an alert), one stop GTT per stock, Kite's single combined quantity, tax lots.
+             Built: live_session.funds_line's Zerodha cash part reads "Zerodha cash C (book B, yours Y)" or "(book
+             B, shortfall S)" (labelled numbers, your ask 29 Dec): yours is Kite's live balance less the book's
+             cash, both after today's fills, within the alert's Rs 1 (U50: merged, no new line).  Check:
+             test_the_live_email_shows_tonights_orders_and_the_funds_they_use extended; drills (no tolerance; the
+             book's cash ignored) each failed it; fast suite 1,300 passed, 107 skipped; ruff no worse.  Not built:
+             GTT ownership (your GTTs are rare).
 28 Dec  KAL1 Kalman filter video (one-dimensional: hidden value plus noise, gain P / (P + R); your transcript; desk,
              no trial, no repo code, scratch code and its 35 checks deleted).  Once its gain settles it is an EWMA with
              alpha = gain (checked to 1e-6), and only Q / R moves the guess, so EWMAC already holds it.  Fitted to

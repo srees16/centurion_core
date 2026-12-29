@@ -247,7 +247,7 @@ Read doc in full. Extract the ideas that fit centurion_core (Indian stocks modul
 - If an equation looks mistranscribed or the notation is ambiguous, flag it and state your assumption.
 - If DOC links to published code, note it and its license, then reimplement natively in our codebase.
 - Never silently change calculation results. Fail loudly on bad data. No placeholders, stubs or TODOs.
-- Code and tests first. Keep explanations short.
+- Code and tests first. Keep explanations crisp.
 
 ~~~~~~~~~~~~~
 

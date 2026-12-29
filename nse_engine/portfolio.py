@@ -78,18 +78,28 @@ def trailing_stop(
     return None
 
 
-def stop_fill_price(open_price: float, low: float, stop_price: Optional[float]) -> Optional[float]:
+def stop_fill_price(open_price: float, low: float, stop_price: Optional[float], slippage_bps: float = 0.0,
+                    floor: Optional[float] = None) -> Optional[float]:
     """Fill price of a resting stop on one day, or None if not triggered.
 
     Triggered when ``low <= stop``; fills at ``min(open, stop)`` so a gap
-    below the stop fills at the (worse) open.
+    below the stop fills at the (worse) open.  A stop touched during the day
+    fills ``slippage_bps`` below the stop (``CostConfig.stop_slippage_bps``,
+    tracker DH1), never below the day's low nor ``floor`` (live's GTT limit);
+    0 keeps the fill at the stop.
     """
+    if not (np.isfinite(slippage_bps) and 0.0 <= slippage_bps < 1e4):
+        raise ValueError(f"stop slippage must be in [0, 10000) bps, not {slippage_bps!r}")
     if stop_price is None or not np.isfinite(stop_price):
         return None
     if np.isfinite(open_price) and open_price <= stop_price:
         return float(open_price)
     if np.isfinite(low) and low <= stop_price:
-        return float(min(open_price, stop_price)) if np.isfinite(open_price) else float(stop_price)
+        px = float(min(open_price, stop_price)) if np.isfinite(open_price) else float(stop_price)
+        if slippage_bps > 0.0:
+            px = max(px * (1.0 - slippage_bps / 1e4), float(low),
+                     float(floor) if floor is not None and np.isfinite(floor) else -np.inf)
+        return px
     return None
 
 

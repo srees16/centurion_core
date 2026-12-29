@@ -35,6 +35,7 @@ def test_hash_neutral_fields_do_not_change_the_hash_at_their_legacy_value(path, 
     (("universe", "price_filter_unadjusted"), True),
     (("signals", "normalizer_window_days"), 504),
     (("allocator", "target_vol_annual"), 0.12),
+    (("costs", "stop_slippage_bps"), 25.0),
 ])
 def test_changing_a_behaviour_flag_changes_the_hash(path, value):
     section, field = path

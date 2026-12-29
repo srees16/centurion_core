@@ -144,6 +144,10 @@ class DataConfig:
     # around it; an expiry closer than min_dte is skipped (expiry-week noise).
     iv_tenor_days: int = 30
     iv_min_dte: int = 7
+    # Refuse a session's 30-day IV when its two expiries imply a negative forward variance (a calendar
+    # arbitrage: a stale or wrong quote; Taleb, Dynamic Hedging ch. 9, tracker DH1) instead of interpolating.
+    # Off keeps every recorded history; on, the history has its own cache.
+    iv_calendar_check: bool = False
     # ATM strikes searched within this fraction of spot; the IV needs a traded call or put there.
     iv_strike_band: float = 0.10
     # IV rank / percentile and positioning percentiles look back this many sessions (a year).

@@ -290,6 +290,30 @@ def implied_volatility(option_type: str, price: float, spot: float, strike: floa
     return float(brentq(f, lo, hi, xtol=tol))
 
 
+def forward_variance(iv_near: float, days_near: float, iv_far: float, days_far: float) -> float:
+    """The annualised variance between two expiries their IVs imply (Taleb, Dynamic Hedging ch. 9, Table 9.3):
+    ``(iv_far^2 days_far - iv_near^2 days_near) / (days_far - days_near)``.
+
+    Negative is a calendar arbitrage: the nearer expiry carries more total variance than the farther one,
+    which no clean pair of quotes on one underlying can (a stale far quote, or a wrong near one).
+    """
+    _require_finite(iv_near=iv_near, days_near=days_near, iv_far=iv_far, days_far=days_far)
+    if iv_near < 0 or iv_far < 0:
+        raise ValueError(f"implied volatility must be >= 0, got {iv_near}, {iv_far}")
+    if not 0 <= days_near < days_far:
+        raise ValueError(f"need 0 <= days_near < days_far, got {days_near}, {days_far}")
+    return (iv_far * iv_far * days_far - iv_near * iv_near * days_near) / (days_far - days_near)
+
+
+def forward_volatility(iv_near: float, days_near: float, iv_far: float, days_far: float) -> float:
+    """The forward (forward-forward) volatility between two expiries; ValueError on a calendar arbitrage."""
+    fv = forward_variance(iv_near, days_near, iv_far, days_far)
+    if fv < 0:
+        raise ValueError(f"calendar arbitrage: {iv_near:.2%} over {days_near:g} days carries more variance than "
+                         f"{iv_far:.2%} over {days_far:g}")
+    return math.sqrt(fv)
+
+
 def parity_residual(call: float, put: float, spot: float, strike: float, days_to_expiry: float,
                     rate: float, dividend: float = 0.0, days_per_year: int = 365) -> float:
     """(C - P) - (S e^-qT - K e^-rT); zero when put-call parity holds (ch. 21, any strike)."""
