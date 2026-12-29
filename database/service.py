@@ -24,6 +24,7 @@ from database.repositories import (
     AnalysisRepository, SignalRepository, NewsRepository,
     FundamentalRepository, BacktestRepository, FreshnessRepository,
 )
+from kite_connect.trading.public_log import book_detail
 
 logger = logging.getLogger(__name__)
 
@@ -477,7 +478,8 @@ class DatabaseService:
                 )
                 session.add(record)
                 session.commit()
-            logger.info("Persisted order record: %s %s %s x%d", side, symbol, db_status.value, quantity)
+            logger.info("Persisted order record: %s %s %s x%d", side, symbol, db_status.value, quantity,
+                        extra=book_detail(f"Persisted order record: {side} {db_status.value}"))  # Actions: no symbol
             return True
         except Exception as e:
             logger.error("Failed to persist single order: %s", e)
