@@ -1940,6 +1940,9 @@ def main(argv=None) -> int:
                     help="verify the supervised sell test against Kite and record it (go-live check, LN-T2)")
     ap.add_argument("--clear-mc-step-down", metavar="REASON",
                     help="clear rule D's step-down to paper (tracker OF1); turn the kill switch off separately")
+    ap.add_argument("--restore-ledger", metavar="WRITTEN_AT",
+                    help="put back a kept copy of the ledger, named by when it was written (its updated_at, or the "
+                         "start of it naming one copy); the ledger it replaces is kept in turn (NTS1)")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     from kite_connect.trading.public_log import install_public_log_filter
@@ -1972,6 +1975,24 @@ def main(argv=None) -> int:
                   "Run it again with CENTURION_DATABASE_URL set to the owner's (write) URL.", file=sys.stderr)
             return 1
         print(json.dumps({"cleared": bool(was), "reason": args.clear_mc_step_down.strip()[:200]}))
+        return 0
+    if args.restore_ledger is not None:
+        when = args.restore_ledger.strip()
+        if not when:
+            ap.error("--restore-ledger needs the kept copy's updated_at")
+        rbook = live_book(acct.schema if acct else None)
+        kept = [h for h in rbook.read_state_history(LIVE_LEDGER_KEY) if h["updated_at"].startswith(when)]
+        if len(kept) != 1:
+            print(f"RESTORE NOT DONE: {len(kept)} kept ledgers were written at {when!r}; name exactly one "
+                  "(the updated_at of a kept copy).", file=sys.stderr)
+            return 1
+        led = load_ledger({LIVE_LEDGER_KEY: kept[0]["value"]}, None)
+        if not rbook.sync_state({LIVE_LEDGER_KEY: kept[0]["value"]}):
+            print("RESTORE NOT SAVED: the ledger could not be written, so it was left as it was. Run it again with "
+                  "CENTURION_DATABASE_URL set to the owner's (write) URL.", file=sys.stderr)
+            return 1
+        print(json.dumps({"restored": kept[0]["updated_at"], "session": led.get("session"),
+                          "positions": len(led.get("positions") or {}), "cash": led.get("cash")}))
         return 0
     if args.reconcile:
         from nse_engine.deployment import load_deployment

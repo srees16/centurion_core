@@ -183,3 +183,25 @@ def _post(route_, broker, **fields):
     body = dict(tradingsymbol="RELIANCE", exchange="NSE", transaction_type="BUY", quantity=5, order_type="LIMIT",
                 price=2500.0, tag="abc123")
     return asyncio.run(route_.kite_place_order(route_.KiteOrderRequest(**{**body, **fields})))
+
+
+def _sqlite_book(tmp_path):
+    """A real ``PaperCloudSync`` on a SQLite file (default schema), for the state table's own SQL."""
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from database.paper_cloud import PaperCloudSync
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'book.db'}")
+
+    @contextmanager
+    def get_session():
+        with Session(engine) as session:
+            yield session
+
+    book = PaperCloudSync(SimpleNamespace(engine=engine, get_session=get_session))
+    book._ensure_state_table()
+    return book

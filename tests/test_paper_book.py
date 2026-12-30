@@ -1586,6 +1586,22 @@ def test_reads_are_cut_at_the_books_start_by_date_or_by_instant(monkeypatch):
         sync._since_epoch(dated, "date", True, strict=True)                     # the live book never guesses
 
 
+def test_the_live_ledgers_replaced_copies_are_kept_newest_first_and_capped(tmp_path, monkeypatch):
+    """NTS1: the live ledger was overwritten each night, so a bad write could go back only to the weekly export.
+    Each value it replaces is now copied in the database, in the write's own transaction; read_state stays small."""
+    from conftest import _sqlite_book
+
+    book = _sqlite_book(tmp_path)
+    monkeypatch.setitem(pc.STATE_HISTORY, "live_ledger", 3)
+    for value in ("A", "B", "C", "C", "D", "E"):
+        assert book.sync_state({"live_ledger": value, "cash": value})
+    kept = book.read_state_history("live_ledger")
+    assert [h["value"] for h in kept] == ["D", "C", "B"]            # A dropped by the cap; C's rewrite not kept twice
+    assert kept[0]["updated_at"] <= kept[0]["replaced_at"] and kept[1]["replaced_at"] < kept[0]["replaced_at"]
+    assert book.read_state()["live_ledger"] == "E" and set(book.read_state()) == {"live_ledger", "cash", "epoch"}
+    assert book.read_state_history("cash") == []                    # only the keys STATE_HISTORY names
+
+
 @pytest.mark.parametrize("value,schema", [("", None), ("candidate", "candidate"), ("e4_trial", "e4_trial")])
 def test_a_second_books_schema_is_named_by_the_environment(monkeypatch, value, schema):
     from database import paper_cloud

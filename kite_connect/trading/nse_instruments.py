@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Mapping, Optional, Tuple
 
@@ -35,6 +36,19 @@ SLABS: Tuple[Tuple[float, float], ...] = ((250.0, 0.01), (1000.0, 0.05), (5000.0
                                          (10000.0, 0.50), (20000.0, 1.0), (math.inf, 5.0))
 _IST = timezone(timedelta(hours=5, minutes=30))
 _cache: Dict[str, Dict[str, float]] = {}            # IST date -> {tradingsymbol: tick}
+
+
+def env_number(name: str, default: float, low: float, high: float) -> float:
+    """The number in environment variable ``name`` (``default`` when unset or empty), refused when it is not a number
+    from ``low`` to ``high`` (NTS1): a typo in an order band moves every order's price, so it stops the run."""
+    raw = os.environ.get(name, "")
+    try:
+        value = float(raw) if raw.strip() else float(default)
+    except ValueError:
+        value = math.nan
+    if not (math.isfinite(value) and low <= value <= high):
+        raise ValueError(f"{name}={raw!r}: expected a number from {low:g} to {high:g} (default {default:g})")
+    return value
 
 
 def slab_tick(price: float) -> float:
@@ -52,7 +66,13 @@ def safe_tick(price: float) -> float:
 
 
 def round_price(price: float, tick: float, mode: str = "nearest") -> float:
-    """``price`` on the ``tick`` grid (``mode``: nearest | down | up), never below one tick."""
+    """``price`` on the ``tick`` grid (``mode``: nearest | down | up), never below one tick.
+
+    A price or tick that is not a positive finite number raises (NTS1): lifted to one tick, a price of 0 or below
+    became an order at the tick's price instead of an error.
+    """
+    if not (math.isfinite(float(price)) and float(price) > 0 and math.isfinite(float(tick)) and float(tick) > 0):
+        raise ValueError(f"price {price!r} on tick {tick!r}: both must be positive numbers; no order price made")
     n = float(price) / tick
     n = math.floor(n + 1e-9) if mode == "down" else math.ceil(n - 1e-9) if mode == "up" else math.floor(n + 0.5)
     return round(max(n, 1) * tick, 2)

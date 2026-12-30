@@ -108,6 +108,12 @@ SESSION_COLUMNS_ADDED = {"drawdown_state": "VARCHAR(12) DEFAULT 'normal'", "draw
 SHIFT_STATE_KEY = "distribution_shift_state"
 
 
+#: State keys whose replaced values are kept in ``paper_cloud_state_history``: key -> how many, newest kept (NTS1,
+#: 30 Dec 2026).  The live ledger was overwritten each night, so a bad write could go back only to the weekly
+#: export; it is written twice a night, so 60 copies are about 30 sessions.  Not ``read_state``: it stays small.
+STATE_HISTORY = {"live_ledger": 60}
+
+
 #: Env var naming the Postgres schema of a second paper book (tracker D1).
 #: Unset = the deployed book in the default schema.
 ENV_SCHEMA = "CENTURION_PAPER_SCHEMA"
@@ -518,9 +524,36 @@ class PaperCloudSync:
                         updated_at VARCHAR(40)
                     )
                 """))
+                session.execute(text(self._history_table_sql()))
                 session.commit()
         except Exception as exc:
             logger.warning("Could not create paper_cloud_state: %s", exc)
+
+    def _history_table_sql(self) -> str:
+        return (f"CREATE TABLE IF NOT EXISTS {self._t('paper_cloud_state_history')} (key VARCHAR(64) NOT NULL, "
+                "value TEXT NOT NULL, updated_at VARCHAR(40), replaced_at VARCHAR(40) NOT NULL)")
+
+    def _keep_replaced(self, session, key: str, value: str, now: str) -> None:
+        """Copy ``key``'s stored value to ``paper_cloud_state_history`` before ``value`` replaces it, in the write's
+        own transaction and inside the database (the old value is never read out), unless the two are equal; then
+        keep the newest ``STATE_HISTORY[key]`` copies."""
+        hist, state = self._t("paper_cloud_state_history"), self._t("paper_cloud_state")
+        session.execute(text(self._history_table_sql()))
+        session.execute(text(f"INSERT INTO {hist} (key, value, updated_at, replaced_at) "
+                             f"SELECT key, value, updated_at, :now FROM {state} WHERE key = :key AND value <> :value"),
+                        {"key": key, "value": value, "now": now})
+        session.execute(text(f"DELETE FROM {hist} WHERE key = :key AND replaced_at NOT IN (SELECT replaced_at "
+                             f"FROM {hist} WHERE key = :key ORDER BY replaced_at DESC LIMIT :n)"),
+                        {"key": key, "n": STATE_HISTORY[key]})
+
+    def read_state_history(self, key: str) -> List[Dict[str, str]]:
+        """The kept copies of ``key``, newest first: ``{"value", "updated_at" (when it was written),
+        "replaced_at"}``.  Raises on DB errors, as ``read_state`` does."""
+        with self._session() as session:
+            rows = session.execute(text(f"SELECT value, updated_at, replaced_at FROM "
+                                        f"{self._t('paper_cloud_state_history')} WHERE key = :key "
+                                        "ORDER BY replaced_at DESC"), {"key": key}).fetchall()
+        return [{"value": str(v), "updated_at": str(u or ""), "replaced_at": str(r)} for v, u, r in rows]
 
     def sync_state(self, values: Dict[str, object]) -> bool:
         """Upsert key/value state (e.g. ``{"cash": 98000.0, "initial_capital": 100000}``)."""
@@ -534,6 +567,8 @@ class PaperCloudSync:
                     # First write of a persistent book: positions before this are legacy
                     values = {**values, "epoch": now}
                 for key, value in values.items():
+                    if key in STATE_HISTORY:
+                        self._keep_replaced(session, key, str(value), now)
                     session.execute(text(
                         f"DELETE FROM {self._t('paper_cloud_state')} WHERE key = :key"), {"key": key})
                     session.execute(text(

@@ -450,14 +450,15 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      printed its usual answer (RC1): run it again, then say "rerun done".  DONE 29 Dec 22:32 IST (your
      rerun, owner role): the ledger holds the mark, nothing booked, the book unchanged (18 positions, 18
      stops); with Kite's figure tonight the 30 Dec session counts your shares as yours: no alert expected.
-     Left: RC1 and STEP-DOWN (section 8, 29 Dec) to main, PRs as before; no deadline.
+     DONE 29 Dec: RC1 and STEP-DOWN (section 8) on main #384-#385, deployed 23:26 IST.
+     30 Dec: NTS1 (section 8; ledger history, two fail-loud checks) uncommitted: commit and merge; no deadline.
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
      DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
  >>> LX1 (U51): from January, one Zerodha contract-note PDF a month into the gitignored research_inbox, checked
      against Kite's charges API.
  >>> PUB1-PUB3 (U53, 26 Dec): PUB1 merged, deployed and squashed 26 Dec; old Space commits still served by id:
-     say "check PUB1" again about 30 Dec.  After the first live week: GitHub Pro,
+     DONE 30 Dec: the old Space commits are gone (404).  After the first live week: GitHub Pro,
      then say "do PUB2" before switching the repository to private.  January: "plan PUB3".
  >>> REV1 (U52, 26 Dec): prompt "do the annual review" each January (first Jan 2027, after V3's decision) and
      "do the lite review" each July (first Jul 2027).  Claude cannot start either by itself.
@@ -1578,7 +1579,7 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              review), rolling 3-year Sharpe and Calmar, the K5 grid's profitable share, results by regime, years
              beating each benchmark, and SEBI/NSE rule changes.  Before the first: SZ2 and MON1-IC (U54 (3)).
                                                          Prompt: do the annual review (Jan) / do the lite review (Jul)
-[~] P1  PUB1 On main 26 Dec (#371-#372; U53, entry 26 Dec PUB1): docs/ off the public Space, and a one-time squash
+[x] P1  PUB1 On main 26 Dec (#371-#372; U53, entry 26 Dec PUB1): docs/ off the public Space, and a one-time squash
              of its history.  Deployed 18:13 IST (run 51949363046); checked 18:24: the Space running, health 200,
              the tracker 404 at its head, the journal 200.  Squash run 18:31 IST (run 51951409179); checked 18:40:
              the Space's history is one commit, its docs/ holds only the journal, running, health 200.  Still open:
@@ -1586,7 +1587,10 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              tracker), and every deploy's public Actions log prints the old..new ids (your call 26 Dec: the logs
              stay; wait for the re-check and PUB2).  Next: re-check about 30 Dec
              (Hugging Face may garbage-collect them); PUB2 hides the logs; else ask Hugging Face support, or PUB3
-             recreates the Space.                                                        Prompt: check PUB1
+             recreates the Space.  DONE 30 Dec (Claude, status codes only): the three old commits checked 26 Dec
+             (the 24 Dec one served the tracker) now 404 on the raw route and the API's tree, while the current
+             commits' short ids still resolve (206): Hugging Face collected them.  The deploy logs' old..new ids
+             now name nothing.  Left: the built images (PUB3) and the public GitHub history (PUB2).
 [ ] P1  PUB2 After the first live week (U53): GitHub private.  Before the switch: GitHub Pro ($4 a month), an Actions
              budget alert, and the Space's GitHub token checked to reach a private repository (a classic token with
              only public_repo scope would stop the 19:00 dispatch; the backup crons still run).  With it: a secret
@@ -2108,16 +2112,41 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+30 Dec  NTS1 nautilus_trader robustness study, then three fail-loud gaps closed (your brief 30 Dec and "go with your
+             recommendations"; uncommitted).  Studied the repository (LGPL-3.0: ideas only, no code copied; clone
+             deleted): fixed-point money, checked constructors, the risk engine's pre-trade denials and trading states,
+             duplicate order and fill guards, startup and in-flight reconciliation, backoff, seeded fill models, a
+             hashed append-only event store.  Centurion already had nearly all of them (the order gate, day tags,
+             session caps, a kill switch that fails closed, GTT reconcile, fills booked once a session, the store
+             checks, BKA1; the 2025-26 store: no duplicate key, no open or close outside the day's range).  Skipped:
+             Decimal money (float noise is under a paisa on Rs 3 lakh, and every number and the config-hash parity
+             would move), open and close held within high and low (the close is the closing auction since CAS1), retry
+             jitter (one client), millisecond in-flight checks (one AMO batch a night), the hashed event store (family
+             users, owner-only writes).  Closed: (1) the live ledger was overwritten each night, its only history the
+             weekly export; paper_cloud.sync_state now copies each replaced live_ledger value into
+             paper_cloud_state_history, in the same transaction and inside the database, unless unchanged, newest 60
+             kept (about 30 sessions); read_state stays its size.  live_session --restore-ledger WRITTEN_AT puts one
+             back and fails loudly, as RC1, on no or several matches or a refused write.  (2) round_price, and the
+             executor's _tick (now the same function), lifted a price of 0 or below to one tick: now refused.  (3) the
+             four order-band knobs were read with float() alone: env_number refuses a value outside its range (bands
+             0-2000 bp, sell credit 0-1, GTT buffer 0-20%); an empty value now means the default (it crashed the
+             import).  Outputs: none change; 22,000 seeded prices on every tick round as before.  Tests:
+             test_order_gate.py (known answers, the seeded property check, the knob bounds, each knob in a fresh
+             interpreter), test_paper_book.py (history on a real SQLite book), test_live_session.py (restore); drills:
+             seven, each breaks its test (two tests tightened after a first miss).  Postgres: the statements parse and
+             plan on Neon (read-only EXPLAIN stops at the permission check, which comes after).  Fast suite with
+             GITHUB_ACTIONS=true 1,360 passed, 106 skipped, none failed; ruff: 2 new UP006 (the file's typing style).
 29 Dec  RC1  The owner reconcile fails loudly when its write is refused (your "yes, make the reconcile fail
-             loudly"; not on main).  Found checking your reconcile of a shared stock: the ledger was untouched
+             loudly"; on main).  Found checking your reconcile of a shared stock: the ledger was untouched
              (last written by the 19:09 session, no personal_check), yet the command had printed its usual answer:
              database/paper_cloud.py's sync_fills and sync_state only log a warning and return False, and
              live_session.main's --reconcile ignored both.  Built: a refused fill write stops before the ledger;
              a refused ledger write says so; either prints "RECONCILE NOT SAVED: ..." to stderr, nothing on
              stdout, exit 1.  Test test_a_manual_reconcile_that_could_not_save_fails_and_says_so
              (test_live_session.py); drills: two, each breaks it; fast suite with GITHUB_ACTIONS=true 1,324
-             passed, 106 skipped, none failed; ruff no worse.  Committed 92a81bb on feature/upgrades, no PR yet.
-             Then STEP-DOWN (your "yes, make the step-down clear fail loudly"; uncommitted): --clear-mc-step-down
+             passed, 106 skipped, none failed; ruff no worse.  On main with STEP-DOWN (#384-#385), deployed 29 Dec
+             23:26 IST (tests core and full green).
+             Then STEP-DOWN (your "yes, make the step-down clear fail loudly"; on main): --clear-mc-step-down
              ignored its write the same way, so a refused clear printed "cleared" while rule D kept blocking buys;
              now "STEP-DOWN NOT CLEARED: ..." to stderr, nothing on stdout, exit 1.  Test
              test_a_step_down_clear_that_could_not_save_fails_and_says_so; drill breaks it; fast suite with
