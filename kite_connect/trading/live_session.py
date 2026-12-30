@@ -1943,6 +1943,10 @@ def main(argv=None) -> int:
     ap.add_argument("--restore-ledger", metavar="WRITTEN_AT",
                     help="put back a kept copy of the ledger, named by when it was written (its updated_at, or the "
                          "start of it naming one copy); the ledger it replaces is kept in turn (NTS1)")
+    ap.add_argument("--rerun-session", metavar="DATE",
+                    help="let the next run do the last live session (DATE) again, after a fix: it starts from the "
+                         "stops and your shares that session started from (LS2) and rewrites its snapshot (HX1); "
+                         "cancel that session's open orders in Kite first")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     from kite_connect.trading.public_log import install_public_log_filter
@@ -1993,6 +1997,27 @@ def main(argv=None) -> int:
             return 1
         print(json.dumps({"restored": kept[0]["updated_at"], "session": led.get("session"),
                           "positions": len(led.get("positions") or {}), "cash": led.get("cash")}))
+        return 0
+    if args.rerun_session is not None:
+        # HX1 (30 Dec 2026): a session that ran on a wrong broker view left a false drawdown in its snapshot; only
+        # running it again rewrites the snapshot, the session row and the stops.  Only the last session: an older
+        # one would replay over nights the ledger has already moved past.
+        day = args.rerun_session.strip()
+        rbook = live_book(acct.schema if acct else None)
+        state = rbook.read_state()
+        last = str(state.get(LIVE_LAST_SESSION_KEY) or "")
+        if not day or day != last:
+            print(f"RE-RUN NOT SET: the last live session is {last or 'none'}; only that one can run again.",
+                  file=sys.stderr)
+            return 1
+        placed = json.loads(state.get(LIVE_ORDERS_KEY) or "{}")
+        sent = [f"{o.get('side')} {o.get('symbol')} x{o.get('quantity')}" for o in placed.get("orders") or []
+                if placed.get("decision_date") == day and o.get("status") in ("PLACED", "UNKNOWN")]
+        if not rbook.sync_state({LIVE_LAST_SESSION_KEY: ""}):
+            print(f"RE-RUN NOT SET: the write was refused, so the next run still skips {day}. Run it again with "
+                  "CENTURION_DATABASE_URL set to the owner's (write) URL.", file=sys.stderr)
+            return 1
+        print(json.dumps({"rerun": day, "cancel_in_kite_first": sent}))
         return 0
     if args.reconcile:
         from nse_engine.deployment import load_deployment

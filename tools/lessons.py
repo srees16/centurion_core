@@ -90,10 +90,6 @@ OPEN: List[Dict[str, Any]] = [
      "summary": "A relisting after a long suspension is read as a split and rewrites the stock's history "
                 "(CCCL, ATLASCYCLE, VIVIMEDLAB); the fix moves the data hash, so it waits for OPS1A",
      "review_by": "2027-01-31"},
-    {"id": "L-VERDICT-LATE", "date": "2026-11-14", "source": "PL0", "pattern": "F3", "status": "open",
-     "summary": "The journal check reads only an entry's opening words, so a verdict stated later (CC1) is "
-                "not caught",
-     "review_by": "2026-12-31"},
     {"id": "L-RATES-2026", "date": "2026-11-14", "source": "PL-15", "pattern": "F8", "status": "open",
      "summary": "Four published rates are not in the cost models (NSE's charge with the investor-protection "
                 "levy on shares, futures and options; the DP charge, Rs 15.34 not 15.93): found inside the RA1 "

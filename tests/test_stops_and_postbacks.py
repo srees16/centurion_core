@@ -168,15 +168,22 @@ def test_only_single_leg_cnc_sell_gtts_count_as_stops(gtt_env):
     assert gs.get_stop_gtt_status(k, 6)["status"] == "triggered" and gs.get_stop_gtt_status(k, 2) is None
 
 
-def test_held_quantity_counts_t1_and_todays_cnc_but_not_intraday():
-    from kite_connect.trading.gtt_stops import get_held_quantities
-
+@pytest.mark.lesson("L-HX1", pattern="F1", date="2026-12-30", source="HX1",
+                    summary="Holdings Kite labelled BSE were read as gone: six stops deleted, a false drawdown halt")
+def test_held_quantity_counts_t1_todays_cnc_and_holdings_kite_labels_bse_but_not_intraday(gtt_env):
+    """HX1 (30 Dec 2026): Kite listed six of the live book's NSE buys as BSE holdings (demat shares belong to no
+    exchange); counted as 0, the session deleted their stop GTTs and halted on a false 25% drawdown."""
+    gs, _ = gtt_env
     k = _GttKite(holdings=[{"tradingsymbol": "A", "exchange": "NSE", "quantity": 10, "t1_quantity": 5},
-                           {"tradingsymbol": "B", "exchange": "BSE", "quantity": 7, "t1_quantity": 0}],
+                           {"tradingsymbol": "B", "exchange": "BSE", "quantity": 0, "t1_quantity": 7}],
                  positions=[{"tradingsymbol": "A", "exchange": "NSE", "product": "CNC", "quantity": -3},
+                            {"tradingsymbol": "B", "exchange": "BSE", "product": "CNC", "quantity": 2},
                             {"tradingsymbol": "C", "exchange": "NSE", "product": "CNC", "quantity": 4},
-                            {"tradingsymbol": "D", "exchange": "NSE", "product": "MIS", "quantity": 9}])
-    assert get_held_quantities(k) == {"A": 12, "C": 4}
+                            {"tradingsymbol": "D", "exchange": "NSE", "product": "MIS", "quantity": 9}],
+                 ltp={"B": 100.0}, gtts=[_gtt(1, "B", 80.0, 78.4, 7)])
+    assert gs.get_held_quantities(k) == {"A": 12, "B": 7, "C": 4}          # a BSE trade today is not an NSE one
+    rep = gs.reconcile_stop_gtts(k, stops={"B": 80.0}, quantities={"B": 7}, ticks={"B": 0.01}, limit_buffer_pct=2.0)
+    assert rep["deleted"] == [] and [r["symbol"] for r in rep["unchanged"]] == ["B"] and 1 in k.gtts
 
 
 def test_reconcile_gives_every_holding_one_stop_and_clears_orphans(gtt_env):
