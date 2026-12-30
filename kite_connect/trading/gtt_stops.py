@@ -36,9 +36,9 @@ from __future__ import annotations
 
 import logging
 import math
-import os
 from typing import Dict, List, Mapping, Optional, Iterable
 
+from kite_connect.trading.nse_instruments import env_number
 from kite_connect.trading.public_log import book_detail
 
 logger = logging.getLogger(__name__)
@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 TICK_SIZE = 0.05
 # 2% below the trigger (tracker LN-T14: over 2013-25 a 1% limit left 3 gap stops that were not locked at the
 # lower circuit unsold, 2% none); never below the next session's lower circuit (``limit_floor``)
-DEFAULT_LIMIT_BUFFER_PCT = float(os.environ.get("CENTURION_GTT_LIMIT_BUFFER_PCT", "2.0"))
+DEFAULT_LIMIT_BUFFER_PCT = env_number("CENTURION_GTT_LIMIT_BUFFER_PCT", 2.0, 0, 20)
 GTT_ORDER_TYPE_LABEL = "GTT-SL"
 
 _ACTIVE = "active"

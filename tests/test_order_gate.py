@@ -29,6 +29,88 @@ def test_an_impossible_price_never_reaches_the_broker(gate):
     assert gate.place_order(broker, **{**LIMIT, "price": 0})["success"] is False and broker.sent == 0
 
 
+@pytest.mark.parametrize("price, tick, mode, expected", [
+    (101.23, 0.05, "nearest", 101.25), (101.23, 0.05, "down", 101.2), (101.23, 0.05, "up", 101.25),
+    (100.0, 0.05, "down", 100.0), (100.0, 0.05, "up", 100.0),             # on the grid already: unchanged
+    (0.29, 0.01, "down", 0.29),                                           # 0.29 / 0.01 is 28.999...: the tolerance
+    (5432.17, 0.10, "up", 5432.2), (0.03, 0.05, "down", 0.05),            # never below one tick
+    (0, 0.05, "up", None), (-5.0, 0.05, "down", None), (float("nan"), 0.05, "up", None),
+    (float("inf"), 0.05, "up", None), (100.0, 0, "up", None), (100.0, -0.05, "up", None),
+    (100.0, float("nan"), "up", None),
+])
+def test_an_order_price_is_rounded_to_its_tick_or_refused(price, tick, mode, expected):
+    """NTS1: a price of 0 or below was lifted to one tick (an order at Rs 0.05) instead of refused."""
+    from kite_connect.trading.nse_instruments import round_price
+
+    if expected is None:
+        with pytest.raises(ValueError, match="positive numbers"):
+            round_price(price, tick, mode)
+    else:
+        assert round_price(price, tick, mode) == expected
+
+
+def test_tick_rounding_properties_on_random_prices_and_the_same_results_as_before():
+    """Seeded property check over every slab's tick: on the grid, down <= price <= up within one tick, nearest
+    within half a tick, a rounded price rounds to itself; and every positive price gives what it gave before NTS1."""
+    import math
+
+    from kite_connect.trading import nse_instruments as ni
+
+    def before(price, tick, mode):                                       # the rule before NTS1, for positive prices
+        n = float(price) / tick
+        n = math.floor(n + 1e-9) if mode == "down" else math.ceil(n - 1e-9) if mode == "up" else math.floor(n + 0.5)
+        return round(max(n, 1) * tick, 2)
+
+    rng = np.random.default_rng(20261230)
+    prices = np.concatenate([np.exp(rng.uniform(np.log(0.01), np.log(100_000.0), 20_000)),
+                             np.round(rng.uniform(1, 5_000, 2_000), 2)])  # two-decimal prices, many on a grid
+    for p in prices:
+        for tick in {ni.slab_tick(p), *(t for _, t in ni.SLABS)}:
+            down, up, near = (ni.round_price(p, tick, m) for m in ("down", "up", "nearest"))
+            assert all(ni.on_tick(x, tick) and x >= tick for x in (down, up, near))
+            assert (down, up, near) == tuple(before(p, tick, m) for m in ("down", "up", "nearest"))
+            assert all(ni.round_price(x, tick, m) == x for x, m in ((down, "down"), (up, "up"), (near, "nearest")))
+            if p >= tick:
+                assert down <= p + 1e-9 and p - down < tick + 1e-9 and up >= p - 1e-9 and up - p < tick + 1e-9
+                assert abs(near - p) <= tick / 2 + 1e-9
+
+
+@pytest.mark.parametrize("raw, expected", [
+    (None, 100.0), ("", 100.0), ("  ", 100.0), ("250", 250.0), ("0", 0.0), ("2000", 2000.0),
+    ("2000.5", None), ("-1", None), ("1e4", None), ("nan", None), ("inf", None), ("100bp", None), ("1,00", None),
+])
+def test_an_order_band_knob_outside_its_range_stops_the_run(monkeypatch, raw, expected):
+    """NTS1: the band knobs were read with float() alone, so a typo (1000 for 100) moved every order's price."""
+    from kite_connect.trading.nse_instruments import env_number
+
+    if raw is None:
+        monkeypatch.delenv("CENTURION_TEST_BAND", raising=False)
+    else:
+        monkeypatch.setenv("CENTURION_TEST_BAND", raw)
+    if expected is None:
+        with pytest.raises(ValueError, match="CENTURION_TEST_BAND"):
+            env_number("CENTURION_TEST_BAND", 100, 0, 2000)
+    else:
+        assert env_number("CENTURION_TEST_BAND", 100, 0, 2000) == expected
+
+
+_EXECUTOR, _GTT = "kite_connect.trading.nse_engine_executor", "kite_connect.trading.gtt_stops"
+
+
+@pytest.mark.parametrize("module, knob", [(_EXECUTOR, "CENTURION_ENGINE_LIMIT_BAND_BPS"),
+                                          (_EXECUTOR, "CENTURION_ENGINE_EXIT_BAND_BPS"),
+                                          (_EXECUTOR, "CENTURION_ENGINE_SELL_CREDIT"),
+                                          (_GTT, "CENTURION_GTT_LIMIT_BUFFER_PCT")])
+def test_each_order_knob_is_range_checked_where_it_is_read(module, knob):
+    import subprocess
+    import sys
+
+    env = {**os.environ, knob: "99999"}
+    run = subprocess.run([sys.executable, "-c", f"import {module}"], env=env, capture_output=True, text=True,
+                         check=False, cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))), timeout=120)
+    assert run.returncode != 0 and f"{knob}='99999'" in run.stderr
+
+
 @pytest.mark.parametrize("order_type, extra, protected", [
     ("MARKET", {}, True), ("SL-M", {"trigger_price": 101.0}, True),
     ("LIMIT", {"price": 100.0}, False), ("SL", {"price": 100.0, "trigger_price": 101.0}, False),
