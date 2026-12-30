@@ -559,6 +559,30 @@ def test_a_kept_ledger_is_put_back_by_when_it_was_written_and_the_one_it_replace
     assert "RESTORE NOT SAVED" in capsys.readouterr().err and book.read_state()[key] == good
 
 
+def test_only_the_last_live_session_can_be_set_to_run_again_and_its_open_orders_are_named(night, capsys,
+                                                                                            monkeypatch):
+    """HX1 (30 Dec 2026): a session run on a wrong broker view is run again after the fix, which rewrites its
+    snapshot; the orders it sent are named, to cancel in Kite first, since the re-run's own replace them."""
+    import json
+
+    ls, state = night.ls, night.book.state
+    state[ls.LIVE_LAST_SESSION_KEY] = DAY
+    state[ls.LIVE_ORDERS_KEY] = json.dumps({"decision_date": DAY, "orders": [
+        {"tag": "NE1", "symbol": "NYKAA", "side": "SELL", "quantity": 16, "status": "PLACED"},
+        {"tag": "NE2", "symbol": "INFY", "side": "BUY", "quantity": 3, "status": "FAILED"}]})
+    assert ls.main(["--rerun-session", "1999-01-01"]) == 1                     # not the last session
+    assert "RE-RUN NOT SET: the last live session is " + DAY in capsys.readouterr().err
+    write = night.book.sync_state
+    monkeypatch.setattr(night.book, "sync_state", lambda values: False)
+    assert ls.main(["--rerun-session", DAY]) == 1 and state[ls.LIVE_LAST_SESSION_KEY] == DAY
+    out, err = capsys.readouterr()
+    assert out == "" and "the next run still skips" in err
+    monkeypatch.setattr(night.book, "sync_state", write)
+    assert ls.main(["--rerun-session", f" {DAY} "]) == 0 and state[ls.LIVE_LAST_SESSION_KEY] == ""
+    assert json.loads(capsys.readouterr().out) == {"rerun": DAY, "cancel_in_kite_first": ["SELL NYKAA x16"]}
+    assert ls.main(["--rerun-session", DAY]) == 1                              # set once: nothing left to re-run
+
+
 def test_clearing_the_step_down_needs_a_reason(night, capsys):
     from nse_engine.capital_ladder import MC_STEP_DOWN_KEY
 

@@ -31,7 +31,8 @@ Center > Journal) shows both against :func:`targets`.
 
 The check (tracker PL0, 14 Nov 2026): the experiment rows were added by hand and stopped on 1 Nov; 22
 verdicts of 2-13 Nov never reached the journal.  ``check`` reads the tracker's DONE section and names every
-entry from ``CHECK_SINCE`` whose opening states a verdict and has no row here; a test runs it.  From
+entry from ``CHECK_SINCE`` that states a verdict and has no row here; a test runs it.  A verdict stated after
+the entry's opening counts too (L-VERDICT-LATE, 30 Dec 2026: CC1's was three sentences in).  From
 ``POSTMORTEM_SINCE`` an experiment row must also carry its post-mortem (PL-06): where it stopped, what it
 cost, the earliest point it could have been stopped, and the lesson it left.
 """
@@ -76,16 +77,28 @@ TRACKER_PATH = "docs/MEMORY_TRACKER.txt"
 CHECK_SINCE = "2026-11-02"
 #: Experiment rows from this date must carry their post-mortem (PL-06); earlier costs were not recorded.
 POSTMORTEM_SINCE = "2026-11-15"
-#: Tracker entries that state a verdict but are not an experiment, with the reason (none today).
+#: Tracker entries that state a verdict but are not an experiment, with the reason.  A key is an entry's ID
+#: (every entry with it) or "<ID>@<YYYY-MM-DD>" (that entry only).
 JOURNAL_EXEMPT: Dict[str, str] = {
     "ST2S": "an operational go-live check (the supervised sell test), not a research verdict; its record is the "
             "live book's sell_path state, read by capital_ladder.sell_path_check",
+    "CK1": "the health checklist marks its items PASS or FAIL (CK1-F1, CK1-F3): an audit, not an experiment",
+    "NS1@2026-11-03": "the NS1 round's summary; each item it names has its own row (NS1-1 to NS1-10)",
+    "GT3@2026-11-04": "the owner's decisions on the rebuild review: GT8 and U36 CLOSED by decision, nothing run",
+    "GL1@2026-11-05": "pre-go-live operational checks (the fill audit's PASS, the session cap), as ST2S",
+    "MON1@2026-11-05": "the live monitors built; PASS is their replay through the live code, not a research verdict",
+    "FL2@2026-11-14": "a futures-book fix; FUTURES FAILED is the email line it now sends",
+    "PF1D@2026-11-16": "PF1's checks built; PASS is each check's drill",
+    "SC1b@2026-12-15": "the scorecards' run; G4 PASS is the paper books' forward-gate state, not a research verdict",
 }
-#: How a tracker entry states a verdict, and the journal's word for it.  Read only in the clause that follows
-#: the title, "<title> (<plan, notes>): FAIL, closed, ...": the same words elsewhere ("the run FAILED once")
-#: are not a verdict.
+#: How a tracker entry states a verdict, and the journal's word for it.  Read first in the clause that follows
+#: the title, "<title> (<plan, notes>): FAIL, closed, ..."; when that states none, anywhere else in the entry
+#: outside brackets (``late_verdict``), so an incidental word ("the run FAILED once") needs brackets or an
+#: exemption.
 _VERDICT = re.compile(r"\b(FAIL(?:ED|S)?|CLOSED|NO-GO|DISCARDED|BLOCKED|WITHDRAWN|PASS(?:ED)?)\b"
                       r"|\b[Nn]ot adopted|\bdoes not fit|\bfails, closed|\bnot worth doing")
+#: The innermost bracketed span; removed repeatedly, so nested brackets go too.
+_BRACKETS = re.compile(r"\([^()]*\)")
 _HEAD_CHARS = 320
 #: Tracker section 1: CAGR above 25% (a goal; no scorecard rule holds it).
 CAGR_TARGET = 0.25
@@ -293,8 +306,21 @@ def stated_verdict(text: str) -> Optional[str]:
         return None
     clause = re.split(r"\.(?:\s|$)", head[at:], maxsplit=1)[0]
     m = _VERDICT.search(clause)
-    if not m:
-        return None
+    return _verdict_word(m) if m else None
+
+
+def late_verdict(text: str) -> Optional[str]:
+    """The journal's word for a verdict word anywhere in an entry outside brackets, or None; read when the
+    opening states none (L-VERDICT-LATE: CC1 wrote "DISCARDED" three sentences in, and the opening rule missed
+    it).  Brackets are skipped: there the tracker quotes other items' results ("(CK1 3d PASS)")."""
+    prev = None
+    while prev != text:
+        prev, text = text, _BRACKETS.sub(" ", text)
+    m = _VERDICT.search(text)
+    return _verdict_word(m) if m else None
+
+
+def _verdict_word(m: re.Match[str]) -> str:
     word = m.group(0).lower()
     return ("FAIL" if m.group(0).startswith("FAIL") else "PASS" if m.group(0).startswith("PASS")
             else "CLOSED" if "closed" in word else "NOT ADOPTED" if word in ("not adopted", "does not fit",
@@ -306,7 +332,8 @@ def check(tracker_text: Optional[str] = None, path: Optional[Path] = None, today
           since: str = CHECK_SINCE, postmortem_since: str = POSTMORTEM_SINCE) -> Dict[str, List[Dict[str, Any]]]:
     """What the journal is missing: ``unjournaled`` tracker verdicts dated ``since`` or later with no
     experiment row (and not in ``JOURNAL_EXEMPT``), and ``no_postmortem`` experiment rows dated
-    ``postmortem_since`` or later with an empty required post-mortem field."""
+    ``postmortem_since`` or later with an empty required post-mortem field.  A verdict read after the
+    entry's opening (``late_verdict``) carries ``"late": True``."""
     if tracker_text is None:
         tracker_text = (REPO_ROOT / TRACKER_PATH).read_text()
     rows = read_journal(path)
@@ -314,9 +341,13 @@ def check(tracker_text: Optional[str] = None, path: Optional[Path] = None, today
     done = set(exp["ref"].astype(str))
     unjournaled = []
     for e in tracker_entries(tracker_text, today):
-        verdict = stated_verdict(e["text"])
-        if verdict and e["date"] and e["date"] >= since and e["id"] not in done and e["id"] not in JOURNAL_EXEMPT:
-            unjournaled.append({"id": e["id"], "date": e["date"], "verdict": verdict})
+        verdict, late = stated_verdict(e["text"]), False
+        if not verdict:
+            verdict = late_verdict(e["text"])
+            late = verdict is not None
+        exempt = e["id"] in JOURNAL_EXEMPT or f"{e['id']}@{e['date']}" in JOURNAL_EXEMPT
+        if verdict and e["date"] and e["date"] >= since and e["id"] not in done and not exempt:
+            unjournaled.append({"id": e["id"], "date": e["date"], "verdict": verdict, **({"late": True} if late else {})})
             done.add(e["id"])
     blank = lambda v: v is None or (isinstance(v, float) and pd.isna(v)) or str(v).strip() == ""
     no_postmortem = [{"ref": r["ref"], "date": r["date"], "missing": [c for c in POSTMORTEM_REQUIRED if blank(r[c])]}
@@ -371,7 +402,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.cmd == "check":
         found = check()
         for e in found["unjournaled"]:
-            print(f"not journaled: {e['id']} ({e['date']}, {e['verdict']})")
+            print(f"not journaled: {e['id']} ({e['date']}, {e['verdict']}"
+                  + (", after the opening: journal it, or bracket the word or exempt the entry if no verdict)"
+                     if e.get("late") else ")"))
         for r in found["no_postmortem"]:
             print(f"no post-mortem: {r['ref']} ({r['date']}): {', '.join(r['missing'])}")
         print(f"{len(found['unjournaled'])} verdict(s) not journaled, {len(found['no_postmortem'])} row(s) "

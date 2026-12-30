@@ -326,10 +326,9 @@ _TRACKER = """\
 --------------------------------------------------------------------------------
  8. DONE - most recent first
 --------------------------------------------------------------------------------
-14 Nov  FL9  A fix (your ask; uncommitted).  The futures leg FAILED once in the log; not a verdict:
-             this entry states none in its opening.  Later text may say CLOSED or FAIL, in the open, without
-             being read: the check reads the opening only, and this line is far past it, far past it, far past it,
-             far past it, FAIL.
+14 Nov  FL9  A fix (your ask; uncommitted).  The futures leg (FAILED once in the log) is not a verdict:
+             this entry states none.  Words in brackets are not read as one, wherever they are in the entry
+             (a quoted CLOSED, or "(CK1 3d PASS)" nested), far past the opening, far past it, far past it.
 9 Nov   GF9  Opening-gap fade (plan 5cb; intraday N = 2): FAIL on its pass route.
              Second line of the entry.
 9 Nov   AX9  A Medium post (pasted by you): not adopted, no code.
@@ -383,6 +382,34 @@ def test_a_verdict_in_the_tracker_without_a_journal_row_is_named(journal_file, m
     assert found["unjournaled"] == [{"id": "GF9", "date": "2026-11-09", "verdict": "FAIL"}]   # not FL9, AX9, NS9, OLD9
     j.add_experiment("GF9", "2026-11-09", "GF9: opening-gap fade", "FAIL", path=path)
     assert j.check(_TRACKER, path=path, today=date(2026, 11, 14))["unjournaled"] == []
+
+
+_LATE = """\
+ 8. DONE - most recent first
+12 Nov  CC9  Counter-cyclical sectors (your ask; plan 5by).  Read 1: -0.40%, t -0.3.  Read 2: +0.22%, t 0.06.
+             DISCARDED for this book: Phase 2 not run.
+12 Nov  OP9  A go-live check (your go).  Fill audit: 70 buys all fill.  PASS (shortfall 0).
+11 Nov  QT9  A refactor (your ask).  Tests green (CK1 3d PASS; the old leg FAILED once (in the log)).
+10 Nov  OP9  The same check again (your go).  PASS.
+"""
+
+
+@pytest.mark.lesson("L-VERDICT-LATE", pattern="F3", date="2026-11-14", source="PL0",
+                    summary="The journal check reads only an entry's opening words, so a verdict stated later (CC1) is "
+                            "not caught")
+def test_a_verdict_stated_after_the_opening_is_named_unless_bracketed_or_exempt(journal_file, monkeypatch):
+    """CC1 wrote DISCARDED three sentences in and the opening rule missed it, as it missed six verdicts of 4-8 Nov
+    (journaled 30 Dec).  An exemption dated "<ID>@<date>" covers that entry only."""
+    from datetime import date
+
+    j, path = journal_file
+    monkeypatch.setattr(j, "JOURNAL_EXEMPT", {"OP9@2026-11-12": "an operational check"})
+    found = j.check(_LATE, path=path, today=date(2026, 11, 14))["unjournaled"]
+    assert found == [{"id": "CC9", "date": "2026-11-12", "verdict": "DISCARDED", "late": True},
+                     {"id": "OP9", "date": "2026-11-10", "verdict": "PASS", "late": True}]   # not QT9: in brackets
+    j.add_experiment("CC9", "2026-11-12", "CC9: counter-cyclical sectors", "DISCARDED", path=path)
+    monkeypatch.setitem(j.JOURNAL_EXEMPT, "OP9", "every OP9 entry")
+    assert j.check(_LATE, path=path, today=date(2026, 11, 14))["unjournaled"] == []
 
 
 def test_a_row_from_the_cutoff_needs_its_post_mortem(journal_file):

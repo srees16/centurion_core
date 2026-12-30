@@ -180,11 +180,14 @@ def list_stop_gtts(kite, symbol: Optional[str] = None, exchange: str = "NSE",
 
 
 def get_held_quantities(kite, exchange: str = "NSE") -> Dict[str, int]:
-    """Sellable CNC quantity per symbol: holdings (incl. T1) + today's net CNC trades."""
+    """Sellable CNC quantity per symbol: holdings (incl. T1) + today's net CNC trades on ``exchange``.
+
+    A holding counts whatever exchange Kite names on it: demat shares belong to no exchange, and Kite labels a
+    stock listed on both with either.  On 30 Dec 2026 six of the live book's NSE buys came back as BSE holdings;
+    read as gone, their stops were deleted and the drawdown rule halted on a false 25% fall (tracker HX1).
+    """
     held: Dict[str, int] = {}
     for h in (kite.holdings() or []):
-        if (h.get("exchange") or exchange) != exchange:
-            continue
         sym = h.get("tradingsymbol")
         qty = int(h.get("quantity", 0) or 0) + int(h.get("t1_quantity", 0) or 0)
         if sym:
