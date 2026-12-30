@@ -70,6 +70,7 @@ from typing import Callable, Dict, List, Mapping, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from kite_connect.trading.nse_instruments import env_number
 from kite_connect.trading.public_log import book_detail
 
 logger = logging.getLogger(__name__)
@@ -77,11 +78,11 @@ logger = logging.getLogger(__name__)
 _IST = timezone(timedelta(hours=5, minutes=30))
 
 # Limit orders are placed this far through the reference (last close) price.
-ORDER_LIMIT_BAND_BPS = float(os.environ.get("CENTURION_ENGINE_LIMIT_BAND_BPS", "100"))
+ORDER_LIMIT_BAND_BPS = env_number("CENTURION_ENGINE_LIMIT_BAND_BPS", 100, 0, 2000)   # NSE bands reach 20%
 # Reduce-only SELLs (exits, trims, a disconnect's unwind) sit this far under the close, never below the next
 # session's lower circuit (tracker LN-T14: over 2013-25, 500 bp clamped left the fewest sells unfilled, at the
 # model's CAGR; 100 bp left all 19 sells of 24 Aug 2015 unfilled).  BUYs keep ORDER_LIMIT_BAND_BPS.
-EXIT_LIMIT_BAND_BPS = float(os.environ.get("CENTURION_ENGINE_EXIT_BAND_BPS", "500"))
+EXIT_LIMIT_BAND_BPS = env_number("CENTURION_ENGINE_EXIT_BAND_BPS", 500, 0, 2000)
 # ... and this far when tonight's quotes (the circuit) cannot be read: inside every 2% band.
 EXIT_FALLBACK_BAND_BPS = 190.0
 #: NSE's price bands; a band read from a quote snaps to the nearest.
@@ -89,7 +90,7 @@ PRICE_BANDS = (0.02, 0.05, 0.10, 0.20)
 # Reads of today's order book before placing (each failure waits before the next).
 ORDER_BOOK_READS, ORDER_BOOK_RETRY_SECONDS = 3, 2.0
 # Share of same-day sell proceeds treated as available for buys.
-SELL_PROCEEDS_CREDIT = float(os.environ.get("CENTURION_ENGINE_SELL_CREDIT", "1.0"))
+SELL_PROCEEDS_CREDIT = env_number("CENTURION_ENGINE_SELL_CREDIT", 1.0, 0, 1)
 # ... and in the live book (LN-T11): none.  Zerodha could not confirm (5 Nov 2026, ZR1) that a buy AMO may use the
 # proceeds of a sell AMO filled at the same open, and on 14 Oct the sell AMO filled in the 09:00 pre-open, after
 # the buy AMOs' release; so a live night buys from the cash already free, and the sale funds the next night.
@@ -354,9 +355,9 @@ def cloud_equity_history(cloud=None) -> pd.Series:
 
 
 def _tick(price: float, mode: str) -> float:
-    n = price / TICK
-    n = math.floor(n + 1e-9) if mode == "down" else math.ceil(n - 1e-9)
-    return round(max(n, 1) * TICK, 2)
+    from kite_connect.trading.nse_instruments import round_price
+
+    return round_price(price, TICK, mode)                 # one rounding rule, refusing a price of 0 or below (NTS1)
 
 
 @dataclass

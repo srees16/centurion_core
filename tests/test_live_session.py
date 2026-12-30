@@ -532,6 +532,33 @@ def test_a_manual_reconcile_that_could_not_save_fails_and_says_so(night, capsys,
     assert night.book.state[night.ls.LIVE_LEDGER_KEY] == before and night.book.fills == []
 
 
+def test_a_kept_ledger_is_put_back_by_when_it_was_written_and_the_one_it_replaces_is_kept(night, capsys,
+                                                                                            monkeypatch, tmp_path):
+    """NTS1: a bad ledger write (a bug, a wrong reconcile) is undone from the kept copies, never by hand in SQL."""
+    import json
+
+    from conftest import _sqlite_book
+
+    book = _sqlite_book(tmp_path)
+    monkeypatch.setattr(night.ls, "live_book", lambda schema=None: book)
+    key = night.ls.LIVE_LEDGER_KEY
+    older, good, bad = (json.dumps(_ledger(positions={"INFY": q})) for q in (5, 10, 99))
+    assert book.sync_state({key: older}) and book.sync_state({key: good}) and book.sync_state({key: bad})
+    written = book.read_state_history(key)[0]["updated_at"]
+    assert night.ls.main(["--restore-ledger", "1999-01-01"]) == 1                   # names no kept copy
+    assert "RESTORE NOT DONE: 0 kept ledgers" in capsys.readouterr().err
+    assert night.ls.main(["--restore-ledger", written[:4]]) == 1                    # the year names both copies
+    assert "RESTORE NOT DONE: 2 kept ledgers" in capsys.readouterr().err and book.read_state()[key] == bad
+    with pytest.raises(SystemExit):
+        night.ls.main(["--restore-ledger", "  "])
+    assert night.ls.main(["--restore-ledger", written]) == 0
+    assert book.read_state()[key] == good and json.loads(capsys.readouterr().out)["positions"] == 1
+    assert [h["value"] for h in book.read_state_history(key)][:2] == [bad, good]   # the undone one is kept in turn
+    monkeypatch.setattr(book, "sync_state", lambda values: False)
+    assert night.ls.main(["--restore-ledger", written]) == 1
+    assert "RESTORE NOT SAVED" in capsys.readouterr().err and book.read_state()[key] == good
+
+
 def test_clearing_the_step_down_needs_a_reason(night, capsys):
     from nse_engine.capital_ladder import MC_STEP_DOWN_KEY
 
