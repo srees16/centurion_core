@@ -451,7 +451,16 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      rerun, owner role): the ledger holds the mark, nothing booked, the book unchanged (18 positions, 18
      stops); with Kite's figure tonight the 30 Dec session counts your shares as yours: no alert expected.
      DONE 29 Dec: RC1 and STEP-DOWN (section 8) on main #384-#385, deployed 23:26 IST.
-     30 Dec: NTS1 (section 8; ledger history, two fail-loud checks) uncommitted: commit and merge; no deadline.
+     DONE 30 Dec: NTS1 (section 8) on main #386-#387, deployed 13:06 IST; the ledger history fills from tonight.
+     30 Dec: VL1 (section 8; the late-verdict guard) uncommitted: commit and merge by 31 Dec, or CI fails
+     from 1 Jan (nightly runs unaffected).
+     30 Dec 21:08 live session (read 21:30, Claude): Kite listed 6 of the 18 holdings on BSE and the session read
+     them as 0 (HX1, section 8): a false drawdown halt in the snapshot, 6 stop GTTs deleted, 2 trim AMOs for the
+     31 Dec open.  YOU, in this order, all before 31 Dec 09:00: (1) in Kite cancel the AMOs SELL NYKAA x16 and
+     SELL ETERNAL x13; (2) commit and merge HX1 (with VL1) to main, without config/iv30_history.csv and
+     data/nse_face_values.json (a local job's, not HX1's); (3) with the owner Neon URL run
+     live_session --rerun-session 2026-12-30; (4) dispatch the nightly workflow; say "check the re-run".  Not
+     after 09:00: from tomorrow evening a run plans 31 Dec and the halt stays; if missed, tell Claude.
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
      DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
@@ -2112,8 +2121,44 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+30 Dec  HX1  Holdings Kite labels BSE were read as gone (found in the 30 Dec live session; your "ok"; uncommitted).
+             The 19:00 run planned nothing: NSE answered 403 to every archive download from the runner, the data
+             stayed at 29 Dec and the stale-data guard held (the dead-man ping said so, as designed).  The 21:04
+             backup run got the data; its live session (21:08) read 6 of the book's 18 holdings as 0, because Kite
+             listed them on BSE and gtt_stops.get_held_quantities counted NSE rows only (an assumption its own test
+             asserted).  So: equity 2,26,094 recorded against about 2,98,080 at Kite's prices; the drawdown rule
+             went to halt on a false 24.7% fall, kept in the snapshot it replays (re-arming needs 60 sessions: no
+             new buys until about late March); the 6 stop GTTs deleted (about Rs 72k without stops on 31 Dec, the
+             stops 10-25% below the price); two trims sent as AMOs for the 31 Dec open (NYKAA 16, ETERNAL 13;
+             ETERNAL short-delivered).  Not hit: SAILIFE (no alert), the ledger (18 positions; its history kept
+             2 copies), the public log (counts only).  Fixed: a holding counts whatever exchange Kite names (demat
+             shares belong to none); today's positions still count by exchange.  Added: live_session
+             --rerun-session DATE (owner role): lets the next run do the last session again (LS2 restarts it from
+             its stops and your shares; the snapshot and session row are upserts by date; the drawdown replay drops
+             the day's own snapshot), naming that session's orders to cancel in Kite first.  Tests: the held-quantity
+             test now asserts a BSE-labelled holding counts and keeps its stop (lesson L-HX1, F1; ledger 58 lessons,
+             52 guarded); one test for the flag.  Drills: 3, each caught.  Fast suite with GITHUB_ACTIONS=true
+             1,362 passed, 106 skipped, none failed; ruff: nothing new on the changed lines.  Open: a stock whose
+             BSE symbol differs from its NSE one would still read as 0 (an ISIN match would cover it), and a broker
+             view that loses positions with no sale still moves the drawdown record that night; both for January.
+30 Dec  VL1  Late-verdict guard for lesson L-VERDICT-LATE (your "yes, build the L-VERDICT-LATE guard"; uncommitted).
+             Its review fell due 31 Dec; unguarded, the lessons check in test_process_loop.py would fail from 1 Jan and
+             block CI and the deploy (nightly runs unaffected).  Built: journal.check also reads an entry past its
+             opening when the opening states no verdict (journal.late_verdict), skipping text in brackets, where the
+             tracker quotes other items' results; such a gap is reported as late; JOURNAL_EXEMPT takes "<ID>@<date>"
+             keys for one entry.  On the tracker since 2 Nov it found 16 entries: 6 real verdicts never journaled (FND1
+             and T2T1 failed, VC1, SG1 and OF1 not adopted, GT11C withdrawn; all 4-8 Nov, before the opening rule of 14
+             Nov), now in docs/metrics_journal.csv in the tracker's words (before 15 Nov: no post-mortem due); 10
+             operational, exempt with reasons (CK1's checklist, NS1's round summary, GT3's decisions, GL1, MON1, FL2,
+             PF1D, SC1b).  Since 15 Nov no real verdict was missed: the opening rule holds and this is its backstop.
+             Cost: an incidental verdict word later in an entry fails the suite until bracketed or exempted (about one
+             entry in three weeks at the Nov-Dec rate).  Test
+             test_a_verdict_stated_after_the_opening_is_named_unless_bracketed_or_exempt (test_process_loop.py, lesson
+             marker; ledger 57 lessons, 51 guarded, 6 open, all due 31 Jan); the FL9 fixture's incidental words now in
+             brackets.  Drills: six, each breaks a test.  Fast suite with GITHUB_ACTIONS=true 1,361 passed, 106
+             skipped, none failed; ruff: 1 new UP045 (the file's Optional style).
 30 Dec  NTS1 nautilus_trader robustness study, then three fail-loud gaps closed (your brief 30 Dec and "go with your
-             recommendations"; uncommitted).  Studied the repository (LGPL-3.0: ideas only, no code copied; clone
+             recommendations"; on main).  Studied the repository (LGPL-3.0: ideas only, no code copied; clone
              deleted): fixed-point money, checked constructors, the risk engine's pre-trade denials and trading states,
              duplicate order and fill guards, startup and in-flight reconciliation, backoff, seeded fill models, a
              hashed append-only event store.  Centurion already had nearly all of them (the order gate, day tags,
@@ -2136,6 +2181,9 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              seven, each breaks its test (two tests tightened after a first miss).  Postgres: the statements parse and
              plan on Neon (read-only EXPLAIN stops at the permission check, which comes after).  Fast suite with
              GITHUB_ACTIONS=true 1,360 passed, 106 skipped, none failed; ruff: 2 new UP006 (the file's typing style).
+             On main #386-#387, deployed 30 Dec 13:06 IST (tests core and full green).  Read-only check 14:10: the live
+             schema's paper_cloud_state_history exists (owner role), 0 rows; the first copy is the ledger of 29 Dec
+             22:32, at tonight's first write.
 29 Dec  RC1  The owner reconcile fails loudly when its write is refused (your "yes, make the reconcile fail
              loudly"; on main).  Found checking your reconcile of a shared stock: the ledger was untouched
              (last written by the 19:09 session, no personal_check), yet the command had printed its usual answer:
