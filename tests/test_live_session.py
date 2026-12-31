@@ -721,7 +721,7 @@ def test_each_sessions_orders_are_kept_for_good_with_the_limit_sent_and_kites_an
     doc, log = orders_records("2026-12-28", sent, {"INFY": 1000.0, "TCS": 3580.0, "ITC": 400.0},
                               {"INFY": 920.0, "ITC": 370.0})
     assert list(doc["orders"][0]) == ["tag", "symbol", "side", "quantity", "reason", "limit_price", "ref_price",
-                                      "stop_price", "status"]                      # what step 2 has always read
+                                      "stop_price", "status", "placed_at"]   # what step 2 reads; the time for LEM3
     assert [(o["status"], o["ref_price"], o["stop_price"]) for o in doc["orders"]] == [
         ("PLACED", 1000.0, 920.0), ("NOT_SENT", 3580.0, None), ("PLACED", 400.0, 370.0)]
     assert log["decision_date"] == doc["decision_date"] == "2026-12-28"
@@ -908,6 +908,71 @@ def test_the_live_email_shows_tonights_orders_and_the_funds_they_use():
         raise ConnectionError("Neon down")
 
     assert _traded_since_start(SimpleNamespace(read_fills=down)) is None
+
+
+def test_the_live_email_shows_each_orders_id_price_time_and_a_sells_pnl():
+    """Owner's ask 31 Dec 2026 (LEM3): each order with its Kite order ID, the price it was sent at (a buy's entry,
+    a sell's exit), when it was sent, its status and fill, and a sell its P&L against the book's average buy price.
+    Kite's order book has only an order's last update (an AMO sent 22:38 read 09:09), so the engine's own time
+    wins; paper books keep their table, and Kite's text is escaped."""
+    import re
+
+    from kite_connect.trading.live_session import cost_basis, email_order_rows, order_details, orders_records
+    from services.notifications.manager import NotificationManager
+
+    fills = pd.DataFrame({
+        "symbol": ["C", "C", "S", "S", "S", "S", "C"], "side": ["BUY", "BUY", "BUY", "SELL", "BUY", "", "SELL"],
+        "status": ["FILLED"] * 7, "quantity": [10, 30, 5, 5, 8, 16, 33], "requested_qty": [10, 30, 5, 5, 8, 8, 33],
+        "fill_price": [400.0, 360.0, 50.0, 60.0, 100.0, 0.0, 292.0],
+        "source": ["engine", "engine", "engine", "engine", "engine", "corporate_action", "engine"],
+        "session_date": ["2026-12-22", "2026-12-23", "2026-12-01", "2026-12-02", "2026-12-10", "2026-12-31",
+                         "2026-12-31"], "occurred_at": ["t"] * 7})
+    # C: 10 @ 400 + 30 @ 360 = 370 (tonight's sale left out); S: sold out, then 8 @ 100 split 1:2 today = 50
+    assert cost_basis(fills, ["C", "S"], "2026-12-31") == pytest.approx({"C": 370.0, "S": 50.0})
+
+    sent = {"tag": "NE1", "symbol": "C", "side": "SELL", "quantity": 33, "limit_price": 277.4,
+            "status": "PLACED", "order_id": "26123000001", "placed_at": "2026-12-30T22:38:22+05:30"}
+    doc, _ = orders_records("2026-12-30", [sent], {"C": 292.0}, {})
+    assert doc["orders"][0]["placed_at"] == "2026-12-30T22:38:22+05:30"
+    book = [{"order_id": "26123000001", "price": 277.4, "order_timestamp": "2026-12-31 09:09:19"},
+            {"order_id": "26123100009", "price": 1500.0, "exchange_timestamp": "2026-12-31 11:02:00"}]
+    info = order_details(book, [{"tag": "NE1", "order_id": "26123000001"}], {"NE1": doc["orders"][0]}, [])
+    assert info["26123000001"]["placed_at"] == "2026-12-30T22:38:22+05:30"          # not Kite's 09:09
+    assert info["26123100009"] == {"limit": 1500.0, "placed_at": "2026-12-31T11:02:00+05:30"}
+
+    report = {"order_info": info, "bought_at": {"C": 370.0},
+              "fills": [{"order_id": "26123000001", "symbol": "C", "side": "SELL", "status": "FILLED",
+                         "quantity": 33, "requested_qty": 33, "fill_price": 292.0, "costs_inr": 12.5,
+                         "source": "engine", "note": "complete"},
+                        {"order_id": "26123000002", "symbol": "B", "side": "BUY", "status": "REJECTED",
+                         "quantity": 0, "requested_qty": 4, "fill_price": 0.0, "costs_inr": 0.0,
+                         "source": "engine", "note": "rejected: price <band>"}],
+              "external": [{"order_id": "26123100009", "symbol": "G", "side": "SELL", "status": "FILLED",
+                            "quantity": 3, "requested_qty": 3, "fill_price": 1490.0, "costs_inr": 2.0,
+                            "source": "external", "note": "not placed by the engine (tag -): GTT stop or manual"}]}
+    filled, missed = email_order_rows(report)
+    c = filled[0]
+    assert (c["limit"], c["placed_at"], c["status"]) == (277.4, "30 Dec 22:38", "FILLED")
+    assert (round(c["pnl"], 2), round(c["pnl_pct"], 1)) == (-2574.0, -21.1)
+    assert filled[1]["status"] == "FILLED · stop GTT or manual" and filled[1]["pnl"] is None   # no buy price known
+    assert missed[0]["quantity"] == 4 and missed[0]["status"] == "REJECTED"
+
+    def tables(rep):
+        _, html = NotificationManager.__new__(NotificationManager).render_engine_daily_report(
+            {"session": "2026-12-31", "deployment": "x", "equity": 1, "initial_capital": 1, "cash": 1, "pnl": 0,
+             "pnl_pct": 0, "max_drawdown_pct": 0, "open_positions": 1, "stops": [], "queued": [], "notes": [],
+             "alerts": ["Kite: qty <0>"], **rep})
+        return html, [[re.sub("<[^>]+>", "", h) for h in re.findall(r"<th[^>]*>(.*?)</th>", t)]
+                      for t in re.findall(r"<table.*?</table>", html, re.DOTALL) if "<th" in t]
+
+    html, heads = tables({"filled": filled, "cancelled": missed})
+    assert heads[0] == ["Symbol", "Side", "Qty", "Entry / exit price", "Fill price", "P&amp;L (sells)", "Costs",
+                        "Status", "Order ID", "Placed at"]
+    assert "26123000001" in html and "30 Dec 22:38" in html and "bought ₹370.00" in html and "₹-2,574.00" in html
+    assert "price &lt;band&gt;" in html and "qty &lt;0&gt;" in html and "<band>" not in html
+    _, paper = tables({"filled": [{"symbol": "C", "side": "BUY", "quantity": 1, "fill_price": 1.0, "costs": 0.1}],
+                       "cancelled": []})
+    assert paper[0] == ["Symbol", "Side", "Qty", "Price", "Costs"]
 
 
 @pytest.mark.lesson("L-EMAIL-SILENT", pattern="F4", date="2026-12-28", source="LEM1",

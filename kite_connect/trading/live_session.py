@@ -476,6 +476,57 @@ def fills_from_outcomes(outcomes: List[dict], placed: Dict[str, dict], session, 
     return rows
 
 
+def order_details(order_book: List[dict], outcomes: List[dict], placed: Dict[str, dict],
+                  pending: List[dict]) -> Dict[str, dict]:
+    """The live email's price and time of each order by Kite's order ID (by tag for one adopted after a missed
+    session, tracker LEM3).  The engine's orders keep the limit and the time they were sent: Kite's order book holds
+    an order's last update only (31 Dec 2026: an AMO sent 22:38 read 09:09).  Another sale (a stop GTT's, a manual
+    one) has Kite's price and the exchange's time, near enough the trigger's."""
+    from kite_connect.trading.nse_engine_executor import kite_time
+
+    out: Dict[str, dict] = {}
+    for o in order_book or []:
+        out[str(o.get("order_id") or "")] = {"limit": float(o.get("price") or 0.0) or None,
+                                             "placed_at": kite_time(o.get("exchange_timestamp")
+                                                                    or o.get("order_timestamp"))}
+    for spec in list(pending or []) + list((placed or {}).values()):
+        out[str(spec.get("tag") or "")] = {"limit": spec.get("limit_price"), "placed_at": spec.get("placed_at")}
+    for o in outcomes or []:
+        spec = (placed or {}).get(str(o.get("tag")))
+        if spec and o.get("order_id"):
+            out[str(o["order_id"])] = {"limit": spec.get("limit_price"), "placed_at": spec.get("placed_at")}
+    out.pop("", None)
+    return out
+
+
+def cost_basis(fills: Optional[pd.DataFrame], symbols, before: str) -> Dict[str, float]:
+    """The average buy price of each of ``symbols`` the book held before session ``before``, from its fills: a
+    sale leaves it, a split or bonus rescales it, a position sold out starts afresh.  The live email's sells show
+    it with their P&L (tracker LEM3)."""
+    if fills is None or fills.empty or not symbols:
+        return {}
+    f = fills[fills["symbol"].isin(set(symbols)) & (fills["status"] == "FILLED")].copy()
+    f["day"] = f["session_date"].astype(str).str[:10]
+    f = f[(f["day"] < before) | ((f["day"] == before) & (f["source"] == "corporate_action"))]
+    out: Dict[str, float] = {}
+    for sym, g in f.sort_values(["day", "occurred_at"], kind="stable").groupby("symbol"):
+        qty, avg = 0.0, 0.0
+        for r in g.itertuples(index=False):
+            side, q, px = str(r.side or "").upper(), float(r.quantity or 0), float(r.fill_price or 0.0)
+            was = float(getattr(r, "requested_qty", 0) or 0)
+            if r.source == "corporate_action":
+                if not side and was > 0 and q > 0 and q != was and qty > 0:   # a split or bonus, not a dividend
+                    qty, avg = qty * q / was, avg * was / q
+            elif side == "BUY" and q > 0 and px > 0:
+                qty, avg = qty + q, (avg * qty + px * q) / (qty + q)
+            elif side == "SELL" and q > 0:
+                qty = max(qty - q, 0.0)
+                avg = avg if qty > 0 else 0.0
+        if qty > 0 and avg > 0:
+            out[str(sym)] = avg
+    return out
+
+
 def orders_records(decision_date: str, orders: List[dict], refs: Dict[str, float],
                    stops: Dict[str, float]) -> Tuple[dict, dict]:
     """(``live_orders``, the session's log) for tonight's order results, one per planned order.
@@ -492,7 +543,8 @@ def orders_records(decision_date: str, orders: List[dict], refs: Dict[str, float
          "reason": r.get("reason"),
          "limit_price": r.get("limit_price"), "ref_price": refs.get(r.get("symbol"), 0.0),
          "stop_price": stops.get(r.get("symbol")) if str(r.get("side")).upper() == "BUY" else None,
-         "status": "PLACED" if r.get("status") == "DUPLICATE" else r.get("status")} for r in orders]}
+         "status": "PLACED" if r.get("status") == "DUPLICATE" else r.get("status"),
+         "placed_at": r.get("placed_at")} for r in orders]}           # tomorrow's email shows it (LEM3)
     log = {**doc, "orders": [{**o, "status": r.get("status"), "order_id": r.get("order_id"), "error": r.get("error"),
                               "limit_note": r.get("limit_note")} for o, r in zip(doc["orders"], orders)]}
     return doc, log
@@ -1040,6 +1092,8 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
     decision = placed_doc.get("decision_date")
     pending = list(json.loads(state.get(LIVE_ORDERS_PENDING_KEY) or "[]"))    # LN-T6: carried from earlier nights
     book_unknown = False
+    outcomes: List[dict] = []
+    placed: Dict[str, dict] = {}
     if decision and pd.Timestamp(decision) < session:
         opens_row = view.open.iloc[-1]
         placed = {o["tag"]: o for o in placed_doc.get("orders", []) if o.get("tag")}
@@ -1072,6 +1126,10 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
     except Exception as exc:                             # noqa: BLE001
         order_book = []
         report["alerts"].append(f"order book unavailable: {exc}")
+    try:                                                  # the email's price and time columns (LEM3)
+        report["order_info"] = order_details(order_book, outcomes, placed, pending)
+    except Exception as exc:                             # noqa: BLE001 - reporting only
+        logger.warning("live email's order details not built: %s", exc)
     from kite_connect.trading.gtt_stops import list_stop_gtts
 
     gtt_error = None                                      # AL4: today's stop sells that did not go through
@@ -1479,6 +1537,8 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
                                          _traded_since_start(book))
         except Exception as exc:                         # noqa: BLE001 - reporting only
             logger.warning("live email's funds line not built: %s", exc)
+        report["bought_at"] = _bought_at(book, [f["symbol"] for f in report["fills"] + report["external"]
+                                                if str(f.get("side")).upper() == "SELL"], report["session"])
         _email(report, dep, snap, float(ledger["capital"]), getattr(book, "schema", None) or live_schema(), label)
     logger.info("LIVE session %s (%s): %d fills, %d external, %d orders %s, %d alert(s) (detail in the email)",
                 report["session"], report["mode"], len(report["fills"]), len(report["external"]), len(orders),
@@ -1829,14 +1889,70 @@ def _traded_since_start(book) -> Optional[float]:
     return float((done["quantity"].astype(float) * done["fill_price"].astype(float)).abs().sum())
 
 
+def _bought_at(book, symbols: List[str], session: str) -> Dict[str, float]:
+    """``cost_basis`` of tonight's sells from the book's fills; empty when they cannot be read (reporting only)."""
+    if not symbols:
+        return {}
+    try:
+        return cost_basis(book.read_fills(strict=True), symbols, session)
+    except Exception as exc:                             # noqa: BLE001 - reporting only
+        logger.warning("live fills unreadable for the email's buy prices: %s", exc)
+        return {}
+
+
+def _when(value) -> str:
+    """An order's time for the live email, in IST ("30 Dec 22:38"); blank when unknown."""
+    from kite_connect.trading.nse_engine_executor import kite_time
+
+    iso = kite_time(value)
+    return pd.Timestamp(iso).strftime("%d %b %H:%M") if iso else ""
+
+
 def gtt_rows(results: List[dict]) -> List[dict]:
     """Tonight's stop GTT changes as rows of the live email's order table, one per GTT placed, modified or deleted
     (owner's ask 29 Dec 2026: the first night's 18 stops came as 18 emails; one email, as LEM1 did for orders)."""
-    rep = next((r.get("report") or {} for r in results if r.get("type") == "gtt_reconcile"), {})
+    rec = next((r for r in results if r.get("type") == "gtt_reconcile"), {})
+    rep, at = rec.get("report") or {}, _when(rec.get("placed_at"))
     return [{"symbol": g.get("symbol"), "side": "SELL", "quantity": g.get("quantity"), "limit": g.get("limit"),
              "stop": g.get("trigger"), "status": f"GTT {action.upper()}", "reason": "stop" if action != "deleted"
-             else "no longer held"}
+             else "no longer held", "order_id": f"GTT {g['trigger_id']}" if g.get("trigger_id") else "",
+             "placed_at": at}
             for action in ("placed", "modified", "deleted") for g in rep.get(action) or []]
+
+
+def _fill_status(f: dict) -> str:
+    """A fill's status for the live email: filled or part-filled, and whose order it was when not the engine's."""
+    note = str(f.get("note") or "")
+    if note.startswith("partial"):
+        return f"PARTIAL {f.get('quantity')} of {f.get('requested_qty')}"
+    if f.get("source") == SOURCE_EXTERNAL:
+        return "FILLED · stop GTT or manual" if note.startswith("not placed") else f"FILLED · {note[:60]}"
+    return "FILLED · adopted after a missed session" if note.startswith("adopted") else "FILLED"
+
+
+def email_order_rows(report: dict) -> Tuple[List[dict], List[dict]]:
+    """(filled, not filled) rows of the live email (tracker LEM3, owner's ask 31 Dec 2026): each with its order ID,
+    the price it was sent at (a buy's entry, a sell's exit), the time it was sent and its status, and a sell its
+    P&L against the book's average buy price, before charges (in the costs column)."""
+    info, bought = report.get("order_info") or {}, report.get("bought_at") or {}
+
+    def sent(f: dict) -> dict:
+        i = info.get(str(f.get("order_id") or "")) or {}
+        return {"order_id": str(f.get("order_id") or ""), "limit": i.get("limit"), "placed_at": _when(i.get("placed_at"))}
+
+    filled = []
+    for f in report["fills"] + report["external"]:
+        if f["status"] != "FILLED":
+            continue
+        basis = bought.get(f["symbol"]) if str(f["side"]).upper() == "SELL" else None
+        px, qty = float(f["fill_price"]), int(f["quantity"])
+        filled.append({"symbol": f["symbol"], "side": f["side"], "quantity": qty, "fill_price": px,
+                       "costs": f["costs_inr"], **sent(f), "status": _fill_status(f), "bought_at": basis,
+                       "pnl": (px - basis) * qty if basis else None,
+                       "pnl_pct": (px / basis - 1.0) * 100.0 if basis else None})
+    missed = [{"symbol": f["symbol"], "side": f["side"], "quantity": f.get("requested_qty"), **sent(f),
+               "status": f["status"], "note": f["note"]} for f in report["fills"] if f["status"] != "FILLED"]
+    return filled, missed
 
 
 def _email(report: dict, dep, snap: dict, capital: float, schema: str, label: str = "") -> None:
@@ -1845,6 +1961,7 @@ def _email(report: dict, dep, snap: dict, capital: float, schema: str, label: st
         plan = report.get("plan")
         orders = [r for r in report["results"] if r.get("type") not in ("gtt_reconcile", "preflight")]
         stops = {s.symbol: s.trigger for s in plan.stop_instructions} if plan is not None else {}
+        filled, missed = email_order_rows(report)
         sent = NotificationManager().email_engine_daily_report({
             "mode": report["mode"], "session": report["session"],
             "deployment": f"{dep.status} {dep.engine.config_hash()[:8]} · live book, schema {schema}, "
@@ -1852,18 +1969,16 @@ def _email(report: dict, dep, snap: dict, capital: float, schema: str, label: st
             "equity": snap["equity"], "initial_capital": capital, "cash": snap["cash"],
             "pnl": snap["cumulative_pnl"], "pnl_pct": snap["cumulative_pnl_pct"],
             "max_drawdown_pct": snap["max_drawdown_pct"], "open_positions": snap["open_positions"],
-            "filled": [{"symbol": f["symbol"], "side": f["side"], "quantity": f["quantity"],
-                        "fill_price": f["fill_price"], "costs": f["costs_inr"]}
-                       for f in report["fills"] + report["external"] if f["status"] == "FILLED"],
-            "cancelled": [{"symbol": f["symbol"], "side": f["side"], "note": f["note"]}
-                          for f in report["fills"] if f["status"] != "FILLED"],
+            "filled": filled, "cancelled": missed,
             # LN-T35: every order as Kite gets it: its limit, the stop planned with a BUY, and Kite's answer
-            # (a dry run's preflight: WOULD_PLACE or WOULD_REJECT with the reason)
+            # (a dry run's preflight: WOULD_PLACE or WOULD_REJECT with the reason); LEM3: its order ID and time
             "stops": [], "queued": [{"symbol": r.get("symbol"), "side": r.get("side"), "quantity": r.get("quantity"),
                                      "limit": r.get("limit_price"),
                                      "stop": stops.get(r.get("symbol")) if str(r.get("side")).upper() == "BUY" else None,
                                      "status": f"{r.get('status')}: {r['error']}" if r.get("error") else r.get("status"),
-                                     "reason": r.get("reason") or ""} for r in orders] + gtt_rows(report["results"]),
+                                     "reason": r.get("reason") or "", "order_id": str(r.get("order_id") or ""),
+                                     "placed_at": _when(r.get("placed_at"))} for r in orders]
+                                   + gtt_rows(report["results"]),
             "notes": list(report["notes"]), "alerts": list(report["alerts"]),
             "drawdown_rule": (f"{plan.drawdown_state} · {plan.drawdown_pct:.1f}% below the episode peak"
                               if plan is not None and dep.drawdown_rule is not None else None),

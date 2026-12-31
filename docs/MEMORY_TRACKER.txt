@@ -472,6 +472,13 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      merge SD1 to main (the 19:00 run checks out main), then say "check tonight's live session".  If it cannot
      be merged in time: set CENTURION_LIVE_MODE to dry_run before 19:00 (no orders, no stop changes, nothing
      recorded), back to live after the merge; a later run that night (20:05, 21:05, 22:05) does the session.
+     DONE 31 Dec 13:41 IST: SD1 on main #390-#391 (d47027b; the 4 files only), before the 19:00 run.
+     31 Dec session (19:06, read 19:40, Claude): on d47027b; the 7 still short at Kite, counted (SD1 held).
+     CUPID's sale booked (33 at 292; it closed 32% lower); equity 2,99,386, drawdown normal (0.23%), 17
+     positions, 17 stop GTTs matching the ledger (9 trailed up); 0 orders (no rebalance day: every 5 sessions,
+     last 29 Dec, so the Rs 55,777 cash waits for the next); 2 alerts in the email; public log counts only.
+     YOU: commit and merge LEM3 (section 8; 5 files: manager.py, live_session.py, nse_engine_executor.py,
+     tests/test_live_session.py and this tracker) before 1 Jan 18:30; it changes no order, stop or ledger number.
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
      DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
@@ -2141,7 +2148,27 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
-31 Dec  SD1  Short-delivered shares read as gone (your "yes, build the short_quantity fix"; uncommitted).
+31 Dec  LEM3 Each order's ID, prices and time in the live email (your ask 31 Dec; "go with your recommendations").
+             The renderer (services/notifications/manager.py) had fixed columns; the privacy plugin let it be read
+             and edited this time (the address never printed).  Filled at the open: Symbol, Side, Qty, Entry / exit
+             price (the limit sent: a buy's entry, a sell's exit), Fill price, P&L (sells: against the book's average
+             buy price, before charges, with that price under it), Costs, Status (filled, partial n of m, a stop
+             GTT's or manual sale, adopted), Order ID, Placed at (IST).  Orders sent tonight: Entry / exit price,
+             Stop, Status (Kite's answer), Order ID (a GTT's own ID), Placed at, Reason.  Cancelled: Qty, Entry /
+             exit price, Status, Order ID, Placed at, Why.  Paper books keep their tables.  Placed at: Kite's order
+             book holds an order's last update only (CUPID's AMO, sent 30 Dec 22:38, reads 09:09), so the executor
+             stamps the time it sends each order (a duplicate takes Kite's, which for an AMO is its sending until the
+             open) and the orders doc carries it to the next night's fill row; a stop GTT's sale shows the exchange's
+             time.  The buy price comes from the book's fills (average cost; a split rescales it): the real book
+             gives CUPID 377 and one for all 17 holdings.  Alerts and notes are now escaped (they went in as raw
+             HTML, Kite's messages among them).  These columns never stop a session (reporting only, caught).
+             Preview from the real book (local, not sent): CUPID sell 33, exit limit 277.40, fill 292.00, P&L -2,805
+             (-22.5%) from 377.00, order 261230151475658, placed 30 Dec 22:38.  First seen: the 1 Jan email (GTT
+             rows with their IDs); fill rows with every column from the night after the next rebalance's orders.
+             Tests: one new; one pinned the orders doc's keys (placed_at added); drill: the engine's time rule
+             removed, the test read Kite's 09:09.  Fast suite with GITHUB_ACTIONS=true 1,364 passed, 106 skipped,
+             none failed; ruff: nothing new.  Fuller detail stays for XL1.
+31 Dec  SD1  Short-delivered shares read as gone (your "yes, build the short_quantity fix"; on main #390-#391).
              Found 11:34 IST (read-only, after your Kite notice): the 7 book stocks short-delivered on 30 Dec showed
              quantity 0, T1 0 and short_quantity equal to the ledger's (no other book stock); the day before they
              were T1.  gtt_stops.get_held_quantities counted quantity + T1 only, so the 19:00 session would have read

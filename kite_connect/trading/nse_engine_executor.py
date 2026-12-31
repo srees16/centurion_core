@@ -77,6 +77,19 @@ logger = logging.getLogger(__name__)
 
 _IST = timezone(timedelta(hours=5, minutes=30))
 
+
+def kite_time(value) -> Optional[str]:
+    """A Kite timestamp (a naive IST datetime, or its text) as ISO text in IST; None when absent or unreadable."""
+    try:
+        ts = pd.Timestamp(value)
+    except (TypeError, ValueError):
+        return None
+    if pd.isna(ts):
+        return None
+    ts = ts.tz_localize(_IST) if ts.tzinfo is None else ts.tz_convert(_IST)
+    return ts.isoformat(timespec="seconds")
+
+
 # Limit orders are placed this far through the reference (last close) price.
 ORDER_LIMIT_BAND_BPS = env_number("CENTURION_ENGINE_LIMIT_BAND_BPS", 100, 0, 2000)   # NSE bands reach 20%
 # Reduce-only SELLs (exits, trims, a disconnect's unwind) sit this far under the close, never below the next
@@ -1310,7 +1323,8 @@ class EngineExecutor:
                 error = exc
                 if attempt + 1 < ORDER_BOOK_READS:
                     time.sleep(ORDER_BOOK_RETRY_SECONDS)
-        existing_tags = {o.get("tag") for o in (book or []) if order_placed(o.get("status"))}
+        existing = {o.get("tag"): o for o in (book or []) if order_placed(o.get("status"))}
+        existing_tags = set(existing)
         specs = self.live_orders(plan)
         capped = self._session_cap(specs, plan, results)
         for spec in specs:
@@ -1329,16 +1343,19 @@ class EngineExecutor:
                 results.append({**base, "status": "NOT_SENT", "success": False,
                                 "error": f"order book unreadable ({error}): nothing sent, to avoid duplicates"})
                 continue
-            if spec["tag"] in existing_tags:
+            if spec["tag"] in existing_tags:              # an AMO's order_timestamp is its placing until the open
                 results.append({**base, "status": "DUPLICATE", "success": False,
-                                "error": "duplicate (already placed today)"})
+                                "error": "duplicate (already placed today)",
+                                "placed_at": kite_time(existing[spec["tag"]].get("order_timestamp"))})
                 continue
             res = place_order(self.kite, symbol=spec["symbol"], exchange=spec["exchange"],
                               transaction_type=spec["transaction_type"], quantity=spec["quantity"],
                               order_type=spec["order_type"], product=spec["product"], price=spec["price"],
                               validity=spec["validity"], tag=spec["tag"], is_exit=spec["is_exit"],
                               variety=spec["variety"], notify=False)   # the nightly report lists every order
-            results.append({**base, "status": "PLACED" if res.get("success") else "REJECTED", **res})
+            # the time sent: Kite's order book keeps only an order's last update (tracker LEM3)
+            results.append({**base, "status": "PLACED" if res.get("success") else "REJECTED", **res,
+                            "placed_at": datetime.now(_IST).isoformat(timespec="seconds")})
         # GTT stops at the quantity actually held now; the reconciliation job
         # re-syncs quantities after pending orders fill.
         # in Kite's names (SYM-BE for series BE, LN-T5); both series stay in scope, so after a series move
@@ -1362,5 +1379,5 @@ class EngineExecutor:
         else:
             report = gtt_stops.reconcile_stop_gtts(self.kite, stops=stops, ticks=ticks, floors=floors, notify=False)
         results.append({"mode": "live", "type": "gtt_reconcile", "success": not report.get("errors"),
-                        "report": report})
+                        "report": report, "placed_at": datetime.now(_IST).isoformat(timespec="seconds")})
         return results
