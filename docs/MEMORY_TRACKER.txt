@@ -191,6 +191,13 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
 --------------------------------------------------------------------------------
  3. DECISIONS TAKEN (27 Sep)
 --------------------------------------------------------------------------------
+  U57  (31 Dec) V3's January decision: no promotion until LX1's review (your "yes" after Claude's check of e4).
+       Both trials cleared the forward gate's three checks (the candidate 26 Dec, e4 31 Dec; V3 item) and both
+       keep paper trading; neither is promoted now.  They are judged again at LX1's review of the live book (60
+       live sessions and 150 fills, ~late March 2027), on RF1's roll-forward numbers.  Why: U43 already held
+       promotion until then; e4's 2017-25 Sharpe lead is in-sample (walk-forward 2008-25: 0.40 vs deployed 0.43,
+       GTR11) and its paper return trails deployed by 3.7 pts; PBO is about 50% for both.  This is the decision
+       RF1 and the annual review (REV1) waited for: both can start in January.            -> V3, RF1, REV1
   U56  (29 Dec) Your own trades in the book's Kite account (your ask: trade your holdings beside Centurion without
        disturbing its picks; your answers to Claude's four questions).  (1) You sell existing holdings and make a
        few new buys, funded with money added on top of the book's Rs 3 lakh; the live email's funds line shows the
@@ -452,15 +459,19 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      stops); with Kite's figure tonight the 30 Dec session counts your shares as yours: no alert expected.
      DONE 29 Dec: RC1 and STEP-DOWN (section 8) on main #384-#385, deployed 23:26 IST.
      DONE 30 Dec: NTS1 (section 8) on main #386-#387, deployed 13:06 IST; the ledger history fills from tonight.
-     30 Dec: VL1 (section 8; the late-verdict guard) uncommitted: commit and merge by 31 Dec, or CI fails
-     from 1 Jan (nightly runs unaffected).
-     30 Dec 21:08 live session (read 21:30, Claude): Kite listed 6 of the 18 holdings on BSE and the session read
-     them as 0 (HX1, section 8): a false drawdown halt in the snapshot, 6 stop GTTs deleted, 2 trim AMOs for the
-     31 Dec open.  YOU, in this order, all before 31 Dec 09:00: (1) in Kite cancel the AMOs SELL NYKAA x16 and
-     SELL ETERNAL x13; (2) commit and merge HX1 (with VL1) to main, without config/iv30_history.csv and
-     data/nse_face_values.json (a local job's, not HX1's); (3) with the owner Neon URL run
-     live_session --rerun-session 2026-12-30; (4) dispatch the nightly workflow; say "check the re-run".  Not
-     after 09:00: from tomorrow evening a run plans 31 Dec and the halt stays; if missed, tell Claude.
+     DONE 30 Dec: VL1 and HX1 (section 8) on main #388-#389 (47fa15f), with the local job's
+     config/iv30_history.csv and data/nse_face_values.json (neither touches the live book).
+     DONE 30 Dec 22:38 IST: the 21:08 live session (6 holdings Kite listed on BSE read as 0, a false halt, 6 stop
+     GTTs deleted, 2 trim AMOs) done again after HX1: your AMO cancels, --rerun-session and dispatch.  Equity
+     2,98,080, drawdown normal, 17 stops on Kite; one AMO for the 31 Dec open, SELL CUPID x33 (section 8, HX1).
+     YOU, 1 Jan: the 7 book stocks short-delivered on 30 Dec (Zerodha's emails) should show in Kite holdings as
+     quantity, not T1 or short; any at 0 (closed out in the auction): tell Claude (an owner --reconcile).
+     31 Dec 11:34 (Claude, read-only, after your Kite notice): Kite moved those 7 from T1 to short_quantity
+     (quantity 0); unfixed, tonight's session reads them as gone: a 31% fall, the drawdown rule's half (sells of
+     half the book at the 1 Jan open), 7 stops deleted (SD1, section 8).  YOU, before 31 Dec 18:30: commit and
+     merge SD1 to main (the 19:00 run checks out main), then say "check tonight's live session".  If it cannot
+     be merged in time: set CENTURION_LIVE_MODE to dry_run before 19:00 (no orders, no stop changes, nothing
+     recorded), back to live after the merge; a later run that night (20:05, 21:05, 22:05) does the session.
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
      DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
@@ -469,7 +480,7 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
  >>> PUB1-PUB3 (U53, 26 Dec): PUB1 merged, deployed and squashed 26 Dec; old Space commits still served by id:
      DONE 30 Dec: the old Space commits are gone (404).  After the first live week: GitHub Pro,
      then say "do PUB2" before switching the repository to private.  January: "plan PUB3".
- >>> REV1 (U52, 26 Dec): prompt "do the annual review" each January (first Jan 2027, after V3's decision) and
+ >>> REV1 (U52, 26 Dec): prompt "do the annual review" each January (first Jan 2027; V3 decided 31 Dec, U57) and
      "do the lite review" each July (first Jul 2027).  Claude cannot start either by itself.
  >>> DONE 16 Dec: LX1's return budget stays 1.5% a year (U48, your call).
  >>> MON 30 NOV - YOUR ACTIONS (a trading day; SCT1 day 1).  DONE: 09:00 Kite login; LIQUIDCASE bought (18 at
@@ -1343,7 +1354,16 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
                  (check only, nothing written): 3 of 3 checks clear (61
                  sessions; G4 as of 24 Dec; 2017-25 Sharpe 1.381 vs 1.321);
                  paper -1.8 pts behind deployed over 61 sessions, PBO 49.4%
-                 at N 47; waits for LX1 (U43).  e4 ~early January.
+                 at N 47; waits for LX1 (U43).  31 Dec, e4 (check only,
+                 nothing written): 3 of 3 checks clear (60 sessions; G4 as
+                 of 30 Dec; 2017-25 Sharpe 1.410 vs 1.321); paper -3.7 pts
+                 behind deployed over 60 sessions (+3.20% vs +6.91%), PBO
+                 50.5% at N 59, deflated Sharpe 0.988, holdout 0 runs;
+                 waits for LX1 (U43).  Walk-forward (GTR11) picked its exit
+                 rank 60 in 7 of 9 years from 2017, never in 2008-16.
+                 Decided 31 Dec (U57, your yes): no promotion until LX1's
+                 review (~late March); both trials judged again then, on
+                 RF1's numbers.  RF1 and the annual review may start.
 #4  [ ] P1  RF1  Annual roll-forward: new data counts in validation (your
                  decision 11 Oct).  January 2027, right after V3's decision,
                  so no promotion is judged on a moving baseline; then every
@@ -2121,7 +2141,22 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
-30 Dec  HX1  Holdings Kite labels BSE were read as gone (found in the 30 Dec live session; your "ok"; uncommitted).
+31 Dec  SD1  Short-delivered shares read as gone (your "yes, build the short_quantity fix"; uncommitted).
+             Found 11:34 IST (read-only, after your Kite notice): the 7 book stocks short-delivered on 30 Dec showed
+             quantity 0, T1 0 and short_quantity equal to the ledger's (no other book stock); the day before they
+             were T1.  gtt_stops.get_held_quantities counted quantity + T1 only, so the 19:00 session would have read
+             Rs 87,546 (about 30% of the book) as gone: equity about 2,07,000, 31% below the peak, the drawdown
+             rule's half (sells of half of each other holding at the 1 Jan open) and the 7 stop GTTs deleted; HX1's
+             failure through another field.  Fixed: short_quantity counts as held (paid for, awaiting the auction).
+             Until the auction credits the shares Kite refuses a sell of them (the next session plans it again);
+             their stops stay.  Should Kite show them twice while crediting, the live book takes the ledger's
+             quantity (min, with an alert) and caps each GTT at it.  Not changed, off the live book's path: the same
+             sum in order_service (auto_executor's equity, the manual sell check) and options/chain.py.  Test: one,
+             lesson L-SD1 (F1; ledger 59 lessons, 53 guarded); drill: the fix removed, the test caught it.  Fast
+             suite with GITHUB_ACTIONS=true 1,363 passed, 106 skipped, none failed; ruff: nothing new.  Still open
+             (January, with HX1's): an auction that fails is closed out in cash the book does not count (an owner
+             --reconcile), and the guard for positions that leave the broker view with no sale.
+30 Dec  HX1  Holdings Kite labels BSE were read as gone (found in the 30 Dec live session; your "ok"; on main #388-#389).
              The 19:00 run planned nothing: NSE answered 403 to every archive download from the runner, the data
              stayed at 29 Dec and the stale-data guard held (the dead-man ping said so, as designed).  The 21:04
              backup run got the data; its live session (21:08) read 6 of the book's 18 holdings as 0, because Kite
@@ -2141,7 +2176,17 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              1,362 passed, 106 skipped, none failed; ruff: nothing new on the changed lines.  Open: a stock whose
              BSE symbol differs from its NSE one would still read as 0 (an ISIN match would cover it), and a broker
              view that loses positions with no sale still moves the drawdown record that night; both for January.
-30 Dec  VL1  Late-verdict guard for lesson L-VERDICT-LATE (your "yes, build the L-VERDICT-LATE guard"; uncommitted).
+             Re-run (run 52797759389 on 47fa15f, live session 22:38 IST; read 22:50, Claude): your AMO cancels,
+             --rerun-session and dispatch.  Equity 2,98,080 (-0.67% on the day), drawdown normal 0.67% below peak,
+             the 30 Dec snapshot and session row rewritten, ledger 18 positions (4 history copies).  GTT reconcile:
+             5 deleted stops placed again, 12 unchanged (9 had trailed up on 30 Dec's prices, as in the first run:
+             the halt never moves stops), 1 missing: CUPID, which the plan now exits (SELL x33, LIMIT 277.4 AMO,
+             rank exit after a real fall: open 379.8, low 273, last 292.05, no corporate action).  Its 243.26 stop
+             is in the ledger, but the reconcile keeps an exiting holding's stop only from its own GTT, which the
+             first run had deleted; Kite holds the 33 shares for the open sell, so a GTT would add nothing on 31
+             Dec.  The two trims are gone.  Public log: 0 addresses, 0 named orders or GTTs; the paper email was
+             not sent twice (the 21:04 run had sent it); the dead-man ping healthy.
+30 Dec  VL1  Late-verdict guard for lesson L-VERDICT-LATE (your "yes, build the L-VERDICT-LATE guard"; on main #388).
              Its review fell due 31 Dec; unguarded, the lessons check in test_process_loop.py would fail from 1 Jan and
              block CI and the deploy (nightly runs unaffected).  Built: journal.check also reads an entry past its
              opening when the opening states no verdict (journal.late_verdict), skipping text in brackets, where the
