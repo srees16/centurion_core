@@ -681,10 +681,30 @@ class NotificationManager:
                 book_row = [(f"Book P&amp;L (shares + {label})",
                              f"<b style='color:{color};'>{inr(gain)} ({float(s['nav']) / start - 1:+.2%})</b>")]
 
-        fills_html = table(
-            f"Filled at the open ({len(filled)})", ["Symbol", "Side", "Qty", "Price", "Costs"],
-            [[f.get("symbol", ""), f.get("side") or "SELL", str(f.get("quantity", "")),
-              inr(f.get("fill_price") or f.get("exit")), inr(f.get("costs"))] for f in filled])
+        def text(v) -> str:                               # Kite's words and IDs, escaped; blank shows as a dash
+            return html_escape(str(v), quote=False) if v not in (None, "") else "—"
+
+        def sale(f) -> str:                               # a sell's P&L against the book's average buy price
+            if f.get("pnl") is None:
+                return "—"
+            color = "#15803d" if float(f["pnl"]) >= 0 else "#dc2626"
+            return (f"<span style='color:{color};'>{inr(f['pnl'])} ({float(f.get('pnl_pct') or 0):+.1f}%)</span>"
+                    f"<br><span style='color:#9ca3af;'>bought {inr(f.get('bought_at'))}</span>")
+
+        # the live book's rows carry Kite's order ID, the price sent (a buy's entry, a sell's exit) and when (LEM3)
+        if any("order_id" in f for f in filled):
+            fills_html = table(
+                f"Filled at the open ({len(filled)})",
+                ["Symbol", "Side", "Qty", "Entry / exit price", "Fill price", "P&amp;L (sells)", "Costs", "Status",
+                 "Order ID", "Placed at"],
+                [[f.get("symbol", ""), f.get("side", ""), str(f.get("quantity", "")), inr(f.get("limit")),
+                  inr(f.get("fill_price")), sale(f), inr(f.get("costs")), text(f.get("status")),
+                  text(f.get("order_id")), text(f.get("placed_at"))] for f in filled])
+        else:
+            fills_html = table(
+                f"Filled at the open ({len(filled)})", ["Symbol", "Side", "Qty", "Price", "Costs"],
+                [[f.get("symbol", ""), f.get("side") or "SELL", str(f.get("quantity", "")),
+                  inr(f.get("fill_price") or f.get("exit")), inr(f.get("costs"))] for f in filled])
         stops_html = table(
             f"Stops triggered ({len(stops)})", ["Symbol", "Qty", "Entry", "Exit", "P&amp;L"],
             [[s.get("symbol", ""), str(s.get("quantity", "")), inr(s.get("entry")), inr(s.get("exit")),
@@ -693,18 +713,29 @@ class NotificationManager:
         priced = any("limit" in q for q in queued)       # live rows: limit, stop and Kite's answer (LN-T35)
         queued_html = table(
             f"Queued for the next open ({len(queued)})",
-            ["Symbol", "Side", "Qty"] + (["Limit", "Stop", "Kite"] if priced else []) + ["Reason"],
+            ["Symbol", "Side", "Qty"]
+            + (["Entry / exit price", "Stop", "Status", "Order ID", "Placed at"] if priced else []) + ["Reason"],
             [[q.get("symbol", ""), q.get("side", ""), str(q.get("quantity", ""))]
-             + ([inr(q.get("limit")), inr(q.get("stop")), str(q.get("status") or "")] if priced else [])
-             + [q.get("reason", "")] for q in queued])
-        cancelled_html = table(
-            f"Cancelled ({len(cancelled)})", ["Symbol", "Side", "Why"],
-            [[c.get("symbol", ""), c.get("side", ""), c.get("note", "")] for c in cancelled])
-        alerts = [a for a in (report.get("alerts") or []) if a]
+             + ([inr(q.get("limit")), inr(q.get("stop")), text(q.get("status")), text(q.get("order_id")),
+                 text(q.get("placed_at"))] if priced else [])
+             + [text(q.get("reason")) if priced else q.get("reason", "")] for q in queued])
+        if any("order_id" in c for c in cancelled):
+            cancelled_html = table(
+                f"Cancelled ({len(cancelled)})",
+                ["Symbol", "Side", "Qty", "Entry / exit price", "Status", "Order ID", "Placed at", "Why"],
+                [[c.get("symbol", ""), c.get("side", ""), str(c.get("quantity", "")), inr(c.get("limit")),
+                  text(c.get("status")), text(c.get("order_id")), text(c.get("placed_at")), text(c.get("note"))]
+                 for c in cancelled])
+        else:
+            cancelled_html = table(
+                f"Cancelled ({len(cancelled)})", ["Symbol", "Side", "Why"],
+                [[c.get("symbol", ""), c.get("side", ""), c.get("note", "")] for c in cancelled])
+        # alerts and notes are text (Kite's messages among them): escaped, so a "<" never breaks the email
+        alerts = [html_escape(str(a), quote=False) for a in (report.get("alerts") or []) if a]
         alerts_html = "".join(
             f"<p style='margin:8px 0;padding:8px 12px;background:#fef2f2;border-left:4px solid #dc2626;"
             f"font-size:13px;'>{a}</p>" for a in alerts)
-        notes = [n for n in (report.get("notes") or []) if n]
+        notes = [html_escape(str(n), quote=False) for n in (report.get("notes") or []) if n]
         notes_html = ("<p style='margin-top:18px;font-size:12px;color:#6b7280;'>"
                       + "<br>".join(notes) + "</p>") if notes else ""
         activity = "" if (filled or stops or queued or cancelled) else (
