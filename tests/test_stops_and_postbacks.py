@@ -186,6 +186,22 @@ def test_held_quantity_counts_t1_todays_cnc_and_holdings_kite_labels_bse_but_not
     assert rep["deleted"] == [] and [r["symbol"] for r in rep["unchanged"]] == ["B"] and 1 in k.gtts
 
 
+@pytest.mark.lesson("L-SD1", pattern="F1", date="2026-12-31", source="SD1",
+                    summary="Short-delivered shares Kite moved from T1 to short_quantity would have read as gone")
+def test_held_quantity_counts_short_delivered_shares_awaiting_the_auction(gtt_env):
+    """SD1 (31 Dec 2026): on settlement day Kite showed 7 of the live book's 18 stocks with quantity 0, T1 0 and
+    short_quantity N; read as 0, that night's session would have seen a 31% fall (the drawdown rule's "half":
+    sells of half the book) and deleted their stop GTTs."""
+    gs, _ = gtt_env
+    k = _GttKite(holdings=[{"tradingsymbol": "A", "exchange": "NSE", "quantity": 10, "t1_quantity": 0},
+                           {"tradingsymbol": "S", "exchange": "NSE", "quantity": 0, "t1_quantity": 0,
+                            "short_quantity": 56}],
+                 ltp={"S": 370.0}, gtts=[_gtt(1, "S", 359.6, 352.4, 56)])
+    assert gs.get_held_quantities(k) == {"A": 10, "S": 56}
+    rep = gs.reconcile_stop_gtts(k, stops={"S": 359.6}, quantities={"S": 56}, ticks={"S": 0.05}, limit_buffer_pct=2.0)
+    assert rep["deleted"] == [] and [r["symbol"] for r in rep["unchanged"]] == ["S"] and 1 in k.gtts
+
+
 def test_reconcile_gives_every_holding_one_stop_and_clears_orphans(gtt_env):
     gs, _ = gtt_env
     holdings = [{"tradingsymbol": s, "exchange": "NSE", "quantity": q, "t1_quantity": 0}
