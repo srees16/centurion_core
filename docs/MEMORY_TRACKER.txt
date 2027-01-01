@@ -479,6 +479,16 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
      last 29 Dec, so the Rs 55,777 cash waits for the next); 2 alerts in the email; public log counts only.
      YOU: commit and merge LEM3 (section 8; 5 files: manager.py, live_session.py, nse_engine_executor.py,
      tests/test_live_session.py and this tracker) before 1 Jan 18:30; it changes no order, stop or ledger number.
+     DONE 1 Jan 02:05 IST: LEM3 on main #392-#393, tests and the Space deploy green.
+     DONE 1 Jan 11:45 IST (Claude, read-only, after your Kite login): the 7 short-delivered stocks are back in
+     Kite holdings as quantity (T1 0, short 0), each equal to the ledger's and to its stop GTT's; no reconcile.
+     1 Jan 12:10 (Claude, read-only): all 17 stop GTTs match the ledger.  One stock shared with you lost your
+     share in the ledger at the 30 Dec re-run (the rerun restarts from "personal" but the first run had used
+     up the 29 Dec reconcile's personal_check): the book reads your shares as its own, a nightly alert, and
+     a sale of yours would be booked as the book's.  YOU, before 1 Jan 18:30: the owner reconcile (chat).
+     YOU: commit and merge RER1 (section 8; 3 files: live_session.py, tests/test_live_session.py and this
+     tracker), before 18:30 if you can (tonight's record then keeps its alerts in full); a normal night's orders,
+     stops and ledger do not change (only a re-run after a reconcile does), and the reconcile does not wait for it.
  >>> LX1 part A: DONE 20 Dec, on main and deployed (entry 20 Dec LX1 part A); Kite's charges API probe done 21 Dec.
      DONE 24 Dec: your contract notes of 30 Nov and 3 Dec show brokerage nil on both (Kite's charges API said
      0.03%); the model's zero stands (entry 20 Dec LX1 part A).
@@ -2148,6 +2158,20 @@ PRIORITY    P0 urgent   P1 high   P2 medium   P3 low      OWNER  YOU | CLAUDE
              path sets market_protection, and MARKET orders go out from the app's manual order (default),
              options spread legs, trade_monitor exits and auto_executor (kiteconnect 5.1.0 takes the
              parameter); the engine book's LIMIT AMOs are unaffected.
+1 Jan   RER1 A re-run keeps the reconcile's mark; session notes in full (your "yes, fix the re-run and keep alerts
+             in full").  Found 1 Jan 12:10 reading the 17 stop GTTs (read-only; all match the ledger): one stock you
+             also hold lost your share in the ledger at the 30 Dec 22:38 re-run.  The 29 Dec reconcile left its mark
+             (personal_check); the first 30 Dec run read your share from it and used it up; the re-run restarts from
+             the figures saved as the first run began (personal_prev), which had no mark, so your share read as 0.
+             Since then the book counts your shares as its own: a nightly "the ledger holds ... but the broker ..."
+             alert (no wrong order: the book's quantity is used and its GTT matches), and a sale of yours would be
+             booked as the book's.  Built: the first run saves the mark with its starting figures and a re-run
+             restores it (live_session.personal_start).  The session row cut its notes at 500 characters (a Text
+             column, no limit in Neon), so alerts after the notes were missing from the record (the email had them):
+             now kept in full; its readers split on "; ".  Tests: one new, one extended; drills: each fix removed,
+             its test failed.  Fast suite with GITHUB_ACTIONS=true 1,365 passed, 106 skipped, none failed; ruff:
+             nothing new beyond the file's typing style.
+             The data fix is yours: the owner reconcile of that stock (command in chat), before 1 Jan 18:30.
 31 Dec  LEM3 Each order's ID, prices and time in the live email (your ask 31 Dec; "go with your recommendations").
              The renderer (services/notifications/manager.py) had fixed columns; the privacy plugin let it be read
              and edited this time (the address never printed).  Filled at the open: Symbol, Side, Qty, Entry / exit

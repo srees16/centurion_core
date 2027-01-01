@@ -659,6 +659,24 @@ def reference_log(ref, state: Mapping[str, str], config_hash: str, capital: floa
     return out
 
 
+def personal_start(ledger: dict, tonight: str) -> Dict[str, int]:
+    """Your own shares as tonight's session starts (HOLD1), kept in the ledger (``personal_prev``) for a re-run.
+
+    A re-run (LS2) starts where the first run started: from the same figures, and with the owner's reconcile
+    mark (``personal_check``) the first run used up.  Without the mark a re-run took yours of that stock as 0,
+    so the book counted your shares as its own (30 Dec 2026 re-run; found 1 Jan 2027, tracker RER1)."""
+    prev = ledger.get("personal_prev") or {}
+    if prev.get("session") == tonight:
+        if prev.get("check"):
+            ledger["personal_check"] = sorted(set(ledger.get("personal_check") or []) | set(prev["check"]))
+        return dict(prev.get("personal") or {})
+    base = dict(ledger["personal"])
+    ledger["personal_prev"] = {"session": tonight, "personal": base}
+    if ledger.get("personal_check"):
+        ledger["personal_prev"]["check"] = sorted(ledger["personal_check"])
+    return base
+
+
 def split_outside(order_book: List[dict], symbols, personal: Mapping[str, int],
                   gtt_orders: Optional[Set[str]]) -> Tuple[Dict[str, int], Dict[str, int]]:
     """Today's filled CNC trades placed outside the engine, split between you and the book (tracker HOLD1).
@@ -1145,12 +1163,7 @@ def run_live_session(kite, *, dry_run: bool = False, capital: Optional[float] = 
     personal: Dict[str, int] = {}
     book_share: Optional[Dict[str, int]] = None
     if tracked:
-        prev = ledger.get("personal_prev") or {}
-        if prev.get("session") == tonight:                # a re-run (LS2): from where this session started
-            base = dict(prev.get("personal") or {})
-        else:
-            base = dict(ledger["personal"])
-            ledger["personal_prev"] = {"session": tonight, "personal": base}
+        base = personal_start(ledger, tonight)            # a re-run (LS2): from where this session started
         gtt_orders = None if gtt_error is not None else {
             str(g["order_result"].get("order_id")) for g in gtt_history
             if isinstance(g.get("order_result"), dict) and g["order_result"].get("order_id")}
@@ -1841,7 +1854,7 @@ def _session_row(report: dict, plan, marked: dict, snap: dict, orders: List[dict
             "skipped": len(plan.skipped) if plan is not None else 0,
             "shift_multiplier": float(plan.shift_multiplier) if plan is not None else 1.0,
             "outcome": f"[{report['mode']}] {outcome}"[:200],
-            "notes": "; ".join(report["notes"] + report["alerts"])[:500],
+            "notes": "; ".join(report["notes"] + report["alerts"]),   # in full: a 500 cut hid alerts (RER1)
             "drawdown_state": str(getattr(plan, "drawdown_state", "normal") or "normal") if plan is not None else "normal",
             "drawdown_pct": float(getattr(plan, "drawdown_pct", 0.0) or 0.0) if plan is not None else 0.0}
 
