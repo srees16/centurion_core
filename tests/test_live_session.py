@@ -268,6 +268,22 @@ def test_a_manual_reconcile_sets_the_quantity_and_books_the_difference():
     assert tracked["personal_check"] == ["INFY"] and tracked["personal"] == {"INFY": 2}   # re-read next session
 
 
+def test_a_rerun_starts_with_the_reconciles_mark_the_first_run_used_up():
+    """RER1 (1 Jan 2027): the 30 Dec re-run restarted from yours before the first run, but the first run had used up
+    the 29 Dec reconcile's mark: a stock you also hold lost your share, and the book counted it as its own."""
+    from kite_connect.trading.live_session import manual_reconcile, personal_start
+
+    led, _ = manual_reconcile(_ledger(positions={"INFY": 3}, personal={"TCS": 5}), {"INFY": (3, 1500.0)}, EVE, DP)
+    assert personal_start(led, DAY) == {"TCS": 5} and led["personal_check"] == ["INFY"]       # the first run
+    led["personal"] = {"TCS": 5, "INFY": 24}
+    led.pop("personal_check")                                          # as the first run leaves the ledger
+    assert personal_start(led, DAY) == {"TCS": 5}                      # the re-run: where the first run started,
+    assert led["personal_check"] == ["INFY"]                           # and INFY read from the broker again
+    led.pop("personal_check")
+    assert personal_start(led, "2026-11-16") == {"TCS": 5, "INFY": 24} and "personal_check" not in led   # next night
+    assert led["personal_prev"] == {"session": "2026-11-16", "personal": {"TCS": 5, "INFY": 24}}
+
+
 # ── step 3: the book at the close ───────────────────────────────
 
 def test_the_book_is_marked_at_the_close_or_at_cost_when_there_is_none():
@@ -704,6 +720,8 @@ def test_the_sessions_row_says_what_was_done_and_what_would_have_been():
     assert (row["shift_multiplier"], row["drawdown_state"], row["drawdown_pct"], row["notes"]) == (0.5, "halt", 0.16, "n1; a1")
     idle = _session_row({**report, "mode": "live"}, None, {"cash": 500.0}, {"equity": 1.0, "open_positions": 0}, [])
     assert idle["outcome"] == "[live] no plan" and idle["planned_buys"] == 0 and idle["shift_multiplier"] == 1.0
+    long = _session_row({**report, "notes": ["x" * 600]}, plan, {"cash": 500.0}, {"equity": 1.0, "open_positions": 0}, [])
+    assert long["notes"] == "x" * 600 + "; a1"                         # alerts in full, never cut (RER1)
 
 
 def test_each_sessions_orders_are_kept_for_good_with_the_limit_sent_and_kites_answer():
